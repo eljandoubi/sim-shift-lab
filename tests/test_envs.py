@@ -203,3 +203,22 @@ def test_randomization_draws_a_new_shift_per_episode_and_replays_with_the_seed()
         assert env.shift != first
     finally:
         env.close()
+
+
+def test_contact_is_reported_while_the_expert_grasps_the_cube() -> None:
+    from simshift.expert import ScriptedExpert
+
+    env = LiftEnv(LiftConfig(variant="b", horizon=80, env_seed=3))
+    try:
+        expert = ScriptedExpert(env.action_dim)
+        expert.reset(3)
+        obs = env.reset(seed=3)
+        touched = []
+        for _ in range(80):
+            obs, _, _, info = env.step(expert.act(obs))
+            touched.append(info["touched"])
+            if info["success"]:
+                break
+        assert info["success"] and any(touched) and not touched[0]
+    finally:
+        env.close()

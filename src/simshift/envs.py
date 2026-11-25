@@ -123,6 +123,7 @@ class LiftEnv:
         self._physics = PhysicsShifter.from_model(
             model, on_mass_change=lambda: mujoco.mj_setConst(model._model, scratch)
         )
+        self._gripper = self._env.robots[0].gripper["right"]
         cube_half_height = float(model.geom_size[self._physics.geoms[0], 2])
         self.rest_height = float(self._env.table_offset[2]) + cube_half_height
 
@@ -168,7 +169,7 @@ class LiftEnv:
             "success": bool(self._env._check_success()),
             "cube_rise": float(cube_pos[2] - self.rest_height),
             "cube_offset": float(np.linalg.norm(cube_pos[:2] - self._cube_start_xy)),
-            "touched": bool(self._env.check_contact(self._env.robots[0].gripper, self._env.cube)),
+            "touched": bool(self._env.check_contact(self._gripper, self._env.cube)),
         }
         return self._observe(raw), float(reward), bool(done), info
 
