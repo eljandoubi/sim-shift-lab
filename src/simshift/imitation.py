@@ -21,7 +21,11 @@ KINDS = ("mse", "flow")
 
 @dataclass(frozen=True)
 class BCConfig:
-    """Both kinds share the chunking, the network size, the optimizer and the EMA."""
+    """Both kinds share the chunking, the network size, the optimizer and the EMA.
+
+    `normalize=False` feeds raw observations and actions to the network; it exists for the
+    ablation that shows what standardizing them buys.
+    """
 
     kind: str = "mse"
     horizon: int = 8
@@ -33,6 +37,7 @@ class BCConfig:
     learning_rate: float = 1e-3
     ema_decay: float = 0.995
     flow_steps: int = 8
+    normalize: bool = True
 
     def __post_init__(self) -> None:
         if self.kind not in KINDS:
@@ -214,9 +219,10 @@ def train_bc(
     rng = np.random.default_rng(seed)
     n, horizon, action_dim = data.chunks.shape
     obs_norm = RunningNorm(data.obs.shape[1])
-    obs_norm.update(data.obs)
     act_norm = RunningNorm(action_dim, clip=np.inf, min_std=0.05)
-    act_norm.update(data.chunks.reshape(-1, action_dim))
+    if config.normalize:
+        obs_norm.update(data.obs)
+        act_norm.update(data.chunks.reshape(-1, action_dim))
 
     obs = torch.from_numpy(obs_norm.normalize(data.obs))
     chunks = torch.from_numpy(act_norm.normalize(data.chunks)).reshape(n, -1)

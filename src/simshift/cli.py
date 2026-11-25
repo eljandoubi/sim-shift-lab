@@ -67,6 +67,7 @@ def _pilot_bc(args: argparse.Namespace) -> None:
         learning_rate=args.lr,
         ema_decay=args.ema,
         flow_steps=args.flow_steps,
+        normalize=not args.no_normalize,
     )
     result = run_bc_pilot(
         name=args.name,
@@ -121,6 +122,7 @@ def build_parser() -> argparse.ArgumentParser:
     bc.add_argument("--lr", type=float, default=1e-3)
     bc.add_argument("--ema", type=float, default=0.995)
     bc.add_argument("--flow-steps", type=int, default=8)
+    bc.add_argument("--no-normalize", action="store_true")
     bc.add_argument("--seed", type=int, default=1)
     bc.add_argument("--eval-episodes", type=int, default=50)
     bc.add_argument("--out-dir", default="results/pilot")

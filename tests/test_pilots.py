@@ -30,6 +30,7 @@ def test_bc_pilot_defaults_match_the_config_defaults() -> None:
         default.learning_rate,
     )
     assert (args.ema, args.flow_steps) == (default.ema_decay, default.flow_steps)
+    assert not args.no_normalize
 
 
 def test_bc_pilot_rejects_an_unknown_kind() -> None:

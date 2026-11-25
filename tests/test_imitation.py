@@ -58,6 +58,31 @@ def test_config_validation() -> None:
         BCConfig(execute=0)
 
 
+def test_standardizing_lets_the_network_see_differences_of_a_thousandth() -> None:
+    rng = np.random.default_rng(11)
+    x = rng.normal(size=400).astype(np.float32)
+    obs = np.stack([1.0 + 1e-3 * x, np.full(400, 2.0)], axis=1).astype(np.float32)
+    action = (0.8 * np.tanh(2 * x))[:, None].astype(np.float32)
+    data = build_chunks([obs], [action], horizon=1)
+
+    def rmse(normalize: bool) -> float:
+        config = small("mse", horizon=1, execute=1, train_steps=600, normalize=normalize)
+        model, _ = train_bc(data, config, seed=0)
+        predicted = np.array([model.predict(o, generator())[0, 0] for o in obs])
+        return float(np.sqrt(np.mean((predicted - action[:, 0]) ** 2)))
+
+    assert rmse(normalize=False) > 1.5 * rmse(normalize=True)
+
+
+def test_without_normalization_the_statistics_stay_at_their_identity() -> None:
+    obs = np.random.default_rng(0).normal(5.0, 2.0, size=(30, 3)).astype(np.float32)
+    data = build_chunks([obs], [np.zeros((30, 2), dtype=np.float32)], horizon=2)
+    raw, _ = train_bc(data, small("mse", horizon=2, normalize=False, train_steps=3), seed=0)
+    assert raw.obs_norm.count == 0 and raw.act_norm.count == 0
+    standardized, _ = train_bc(data, small("mse", horizon=2, train_steps=3), seed=0)
+    assert standardized.obs_norm.count == 30 and standardized.act_norm.count == 60
+
+
 def test_time_embedding_shape_and_first_row() -> None:
     emb = time_embedding(torch.tensor([[0.0], [0.5]]), dim=32)
     assert emb.shape == (2, 32)
