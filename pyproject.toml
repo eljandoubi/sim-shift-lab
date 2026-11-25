@@ -1,0 +1,55 @@
+[project]
+name = "sim-shift-lab"
+version = "0.1.0"
+description = "Sim-to-sim robustness study of Robosuite Lift policies under physics and sensor shifts"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [
+    { name = "AbdelKarim ELJANDOUBI", email = "78537694+eljandoubi@users.noreply.github.com" }
+]
+requires-python = ">=3.11"
+dependencies = [
+    "matplotlib>=3.10,<3.11",
+    "mujoco>=3.7,<3.9",
+    "numpy>=1.26,<2.0",
+    "robosuite==1.5.2",
+    "torch>=2.8,<2.9",
+]
+
+[project.scripts]
+simshift = "simshift.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.4,<8.5",
+    "pytest-cov>=6.0,<8",
+    "ruff>=0.14,<0.15",
+]
+
+[tool.uv.build-backend]
+module-name = "simshift"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-m 'not slow'"
+markers = [
+    "slow: tests that run more than a few seconds",
+]
+
+[tool.coverage.run]
+source = ["simshift"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "N", "W"]
+
+[build-system]
+requires = ["uv_build>=0.12.16,<0.13.0"]
+build-backend = "uv_build"
