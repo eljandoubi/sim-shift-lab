@@ -86,6 +86,9 @@ class RunningNorm:
         z = (np.asarray(x, dtype=np.float64) - self.mean) / self.std
         return np.clip(z, -self.clip, self.clip).astype(np.float32)
 
+    def denormalize(self, z: np.ndarray) -> np.ndarray:
+        return (np.asarray(z, dtype=np.float64) * self.std + self.mean).astype(np.float32)
+
     def state_dict(self) -> dict[str, Any]:
         return {
             "count": self.count,

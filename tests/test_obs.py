@@ -109,6 +109,14 @@ def test_normalize_standardizes_and_clips() -> None:
     assert norm.normalize(np.array([1e6, -1e6])).tolist() == [10.0, -10.0]
 
 
+def test_denormalize_inverts_normalize_inside_the_clip_range() -> None:
+    data = np.random.default_rng(8).normal([2.0, -1.0], [0.5, 3.0], size=(300, 2))
+    norm = RunningNorm(2, clip=100.0)
+    norm.update(data)
+    back = norm.denormalize(norm.normalize(data))
+    np.testing.assert_allclose(back, data, atol=1e-4)
+
+
 def test_std_floor_keeps_constant_dimensions_finite() -> None:
     norm = RunningNorm(1, min_std=0.05)
     norm.update(np.full((50, 1), 0.3))
