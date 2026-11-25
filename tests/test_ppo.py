@@ -162,6 +162,7 @@ def test_policy_acts_with_the_clipped_mean_and_replays() -> None:
     net = ActorCritic(3, 2, 16, init_log_std=0.0)
     net.actor[-1].bias.data[:] = torch.tensor([5.0, -0.25])
     policy = PPOPolicy(net, RunningNorm(3), -np.ones(2, np.float32), np.ones(2, np.float32))
+    policy.reset(seed=3)
     action = policy.act(np.zeros(3, dtype=np.float32))
     assert action[0] == 1.0 and abs(action[1] + 0.25) < 0.2
     np.testing.assert_array_equal(action, policy.act(np.zeros(3, dtype=np.float32)))

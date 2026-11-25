@@ -127,7 +127,7 @@ class PPOPolicy:
         self.low = low
         self.high = high
 
-    def reset(self) -> None:
+    def reset(self, seed: int | None = None) -> None:
         return None
 
     def act(self, obs: np.ndarray) -> np.ndarray:
