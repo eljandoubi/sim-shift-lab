@@ -5,6 +5,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
+from simshift.evaluation import EVAL_SEED_BASE
 from simshift.expert import (
     CLOSE,
     CLOSED_WIDTH,
@@ -12,6 +13,7 @@ from simshift.expert import (
     Demonstrations,
     ScriptedExpert,
     collect_demonstrations,
+    demo_seed_start,
 )
 from simshift.obs import CUBE_POS, EEF_POS, GRIPPER, OBS_DIM
 
@@ -126,6 +128,12 @@ def test_collection_fails_loudly_when_the_expert_cannot_succeed() -> None:
         collect_demonstrations(
             ScriptedEnv(), ScriptedExpert(4), count=5, seed_start=0, max_attempts=2
         )
+
+
+def test_demonstration_seed_blocks_do_not_overlap_or_reach_the_evaluation_seeds() -> None:
+    starts = [demo_seed_start(seed) for seed in range(1, 11)]
+    assert all(b - a >= 1000 for a, b in zip(starts, starts[1:], strict=False))
+    assert max(starts) + 1000 <= EVAL_SEED_BASE
 
 
 def test_demonstrations_can_be_cut_to_the_first_episodes() -> None:

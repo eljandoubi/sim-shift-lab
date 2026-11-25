@@ -6,7 +6,8 @@ import pytest
 
 from simshift.cli import build_parser
 from simshift.files import read_json
-from simshift.pilots import git_state, run_ppo_pilot
+from simshift.imitation import BCConfig
+from simshift.pilots import git_state, run_bc_pilot, run_ppo_pilot
 from simshift.ppo import PPOConfig
 
 
@@ -15,6 +16,25 @@ def test_pilot_defaults_follow_the_recipe() -> None:
     assert (args.variant, args.steps, args.num_envs) == ("b", 600_000, 6)
     assert (args.rollout_steps, args.epochs, args.minibatch) == (512, 10, 512)
     assert args.init_log_std == -1.0 and args.entropy == 0.0 and not args.no_lr_decay
+
+
+def test_bc_pilot_defaults_match_the_config_defaults() -> None:
+    args = build_parser().parse_args(["pilot-bc", "demo"])
+    default = BCConfig()
+    assert (args.kind, args.variant, args.demos) == ("mse", "b", 200)
+    assert (args.horizon, args.execute) == (default.horizon, default.execute)
+    assert (args.hidden, args.layers) == (default.hidden, default.layers)
+    assert (args.steps, args.batch, args.lr) == (
+        default.train_steps,
+        default.batch_size,
+        default.learning_rate,
+    )
+    assert (args.ema, args.flow_steps) == (default.ema_decay, default.flow_steps)
+
+
+def test_bc_pilot_rejects_an_unknown_kind() -> None:
+    with pytest.raises(SystemExit):
+        build_parser().parse_args(["pilot-bc", "demo", "--kind", "diffusion"])
 
 
 def test_pilot_flags_switch_features_off() -> None:
@@ -47,3 +67,15 @@ def test_ppo_pilot_writes_its_record(tmp_path: Path) -> None:
     assert record["eval"]["episodes"] == 1 and len(record["curve"]) == 2
     assert record["variant"] == "b" and (tmp_path / "t" / "ppo.pt").exists()
     assert result["name"] == "t"
+
+
+@pytest.mark.slow
+def test_bc_pilot_writes_its_record(tmp_path: Path) -> None:
+    config = BCConfig(kind="mse", train_steps=20, hidden=16, layers=1, batch_size=16)
+    result = run_bc_pilot(
+        "t", "b", config, demos=2, seed=1, eval_episodes=1, out_dir=tmp_path, runs_dir=tmp_path
+    )
+    record = read_json(tmp_path / "bc_t.json")
+    assert record["demonstrations"]["count"] == 2 and record["eval"]["episodes"] == 1
+    assert record["expert_success_rate"] in (0.0, 1.0) and (tmp_path / "t" / "bc.pt").exists()
+    assert result["kind"] == "bc_pilot" and len(record["curve"]) == 1

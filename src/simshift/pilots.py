@@ -8,9 +8,13 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+import numpy as np
+
 from simshift.envs import LiftConfig, LiftEnv
-from simshift.evaluation import eval_seeds, run_episodes, summarize
+from simshift.evaluation import eval_seeds, run_episodes, success_rate, summarize
+from simshift.expert import ScriptedExpert, collect_demonstrations, demo_seed_start
 from simshift.files import write_json
+from simshift.imitation import BCConfig, ChunkPolicy, build_chunks, train_bc
 from simshift.ppo import PPOConfig, train_ppo
 from simshift.shifts import NOMINAL
 from simshift.vec_env import lift_vec_env
@@ -79,4 +83,71 @@ def run_ppo_pilot(
         "checkpoint": str(checkpoint),
     }
     write_json(out_dir / f"ppo_{name}.json", result)
+    return result
+
+
+def run_bc_pilot(
+    name: str,
+    variant: str,
+    config: BCConfig,
+    demos: int,
+    seed: int,
+    eval_episodes: int,
+    out_dir: Path,
+    runs_dir: Path,
+    log: Callable[[dict[str, float]], None] | None = None,
+) -> dict[str, Any]:
+    """Collect expert demonstrations, train one policy, evaluate it on nominal episodes."""
+    env = LiftEnv(LiftConfig(variant=variant, env_seed=seed * 100))
+    try:
+        expert = ScriptedExpert(env.action_dim)
+        started = time.perf_counter()
+        collected = collect_demonstrations(
+            env, expert, demos, demo_seed_start(seed), max_attempts=3 * demos
+        )
+        collect_seconds = time.perf_counter() - started
+    finally:
+        env.close()
+
+    data = build_chunks(collected.observations, collected.actions, config.horizon)
+    started = time.perf_counter()
+    model, history = train_bc(data, config, seed, log)
+    train_seconds = time.perf_counter() - started
+    checkpoint = runs_dir / name / "bc.pt"
+    model.save(checkpoint)
+
+    eval_env = LiftEnv(LiftConfig(variant=variant, env_seed=EVAL_ENV_SEED))
+    try:
+        started = time.perf_counter()
+        episodes = run_episodes(eval_env, ChunkPolicy(model), NOMINAL, eval_seeds(eval_episodes))
+        eval_seconds = time.perf_counter() - started
+        reference = run_episodes(eval_env, expert, NOMINAL, eval_seeds(eval_episodes))
+    finally:
+        eval_env.close()
+
+    result = {
+        "name": name,
+        "kind": "bc_pilot",
+        "variant": variant,
+        "seed": seed,
+        "code": git_state(),
+        "bc": config.to_dict(),
+        "demonstrations": {
+            "count": collected.count,
+            "attempts": collected.attempts,
+            "samples": len(data.obs),
+            "mean_length": float(np.mean([len(o) for o in collected.observations])),
+            "collect_seconds": collect_seconds,
+        },
+        "train_seconds": train_seconds,
+        "eval": {
+            **summarize(episodes),
+            "seconds": eval_seconds,
+            "episodes_detail": [e.to_dict() for e in episodes],
+        },
+        "expert_success_rate": success_rate(reference),
+        "curve": history,
+        "checkpoint": str(checkpoint),
+    }
+    write_json(out_dir / f"bc_{name}.json", result)
     return result

@@ -99,6 +99,15 @@ class Demonstrations:
         )
 
 
+def demo_seed_start(seed: int) -> int:
+    """First episode seed of the demonstrations for one training seed.
+
+    Each training seed gets its own block of 1000 seeds, all below the evaluation range, so a
+    policy is never evaluated on an episode it was shown.
+    """
+    return 1_000 * seed
+
+
 def collect_demonstrations(
     env: Any, expert: Policy, count: int, seed_start: int, max_attempts: int
 ) -> Demonstrations:

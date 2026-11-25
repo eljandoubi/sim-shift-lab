@@ -10,12 +10,18 @@ from pathlib import Path
 import torch
 
 from simshift.envs import VARIANTS
+from simshift.imitation import KINDS, BCConfig
 from simshift.ppo import PPOConfig
 
 
 def _print_record(record: dict[str, float]) -> None:
     keys = ("update", "steps", "mean_return", "success_rate", "action_std", "approx_kl", "seconds")
     print(" ".join(f"{k}={record[k]:.4g}" for k in keys), flush=True)
+
+
+def _print_loss(record: dict[str, float]) -> None:
+    if record["step"] % 1000 == 0:
+        print(f"step={record['step']:.0f} loss={record['loss']:.4g}", flush=True)
 
 
 def _pilot_ppo(args: argparse.Namespace) -> None:
@@ -47,6 +53,36 @@ def _pilot_ppo(args: argparse.Namespace) -> None:
     print(json.dumps({k: result["eval"][k] for k in ("success_rate", "failure_modes")}), flush=True)
 
 
+def _pilot_bc(args: argparse.Namespace) -> None:
+    from simshift.pilots import run_bc_pilot
+
+    config = BCConfig(
+        kind=args.kind,
+        horizon=args.horizon,
+        execute=args.execute,
+        hidden=args.hidden,
+        layers=args.layers,
+        train_steps=args.steps,
+        batch_size=args.batch,
+        learning_rate=args.lr,
+        ema_decay=args.ema,
+        flow_steps=args.flow_steps,
+    )
+    result = run_bc_pilot(
+        name=args.name,
+        variant=args.variant,
+        config=config,
+        demos=args.demos,
+        seed=args.seed,
+        eval_episodes=args.eval_episodes,
+        out_dir=Path(args.out_dir),
+        runs_dir=Path(args.runs_dir),
+        log=_print_loss,
+    )
+    summary = {k: result["eval"][k] for k in ("success_rate", "failure_modes")}
+    print(json.dumps({**summary, "expert": result["expert_success_rate"]}), flush=True)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="simshift", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -70,6 +106,26 @@ def build_parser() -> argparse.ArgumentParser:
     ppo.add_argument("--out-dir", default="results/pilot")
     ppo.add_argument("--runs-dir", default="runs/pilot")
     ppo.set_defaults(handler=_pilot_ppo)
+
+    bc = commands.add_parser("pilot-bc", help="collect expert demonstrations and train one policy")
+    bc.add_argument("name")
+    bc.add_argument("--kind", choices=KINDS, default="mse")
+    bc.add_argument("--variant", choices=VARIANTS, default="b")
+    bc.add_argument("--demos", type=int, default=200)
+    bc.add_argument("--steps", type=int, default=8000)
+    bc.add_argument("--horizon", type=int, default=8)
+    bc.add_argument("--execute", type=int, default=4)
+    bc.add_argument("--hidden", type=int, default=256)
+    bc.add_argument("--layers", type=int, default=3)
+    bc.add_argument("--batch", type=int, default=256)
+    bc.add_argument("--lr", type=float, default=1e-3)
+    bc.add_argument("--ema", type=float, default=0.995)
+    bc.add_argument("--flow-steps", type=int, default=8)
+    bc.add_argument("--seed", type=int, default=1)
+    bc.add_argument("--eval-episodes", type=int, default=50)
+    bc.add_argument("--out-dir", default="results/pilot")
+    bc.add_argument("--runs-dir", default="runs/pilot")
+    bc.set_defaults(handler=_pilot_bc)
     return parser
 
 
