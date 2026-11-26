@@ -7,7 +7,7 @@ from dataclasses import asdict, dataclass
 import numpy as np
 
 # The levels and the randomization ranges below were set after probing one nominal PPO checkpoint
-# on many more levels (scripts/range_probe.py, results/pilot/range_probe.json). The cube is
+# on many more levels (scripts/range_probe.py, results/range_probe.json). The cube is
 # light, so friction never matters and mass only far above nominal; delay and noise do matter.
 FRICTION_LEVELS = (0.05, 0.25, 1.0, 4.0, 16.0)
 MASS_LEVELS = (0.5, 1.0, 8.0, 32.0, 64.0)

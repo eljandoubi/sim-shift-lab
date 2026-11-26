@@ -31,7 +31,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("checkpoint", type=Path)
     parser.add_argument("--episodes", type=int, default=50)
-    parser.add_argument("--output", type=Path, default=Path("results/pilot/range_probe.json"))
+    parser.add_argument("--output", type=Path, default=Path("results/range_probe.json"))
     args = parser.parse_args()
 
     torch.set_num_threads(1)
