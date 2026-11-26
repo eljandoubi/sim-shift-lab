@@ -1,0 +1,19 @@
+{
+ "attempts": 201,
+ "code": {
+  "commit": "83458b7",
+  "uncommitted_changes": false
+ },
+ "demonstrations": 200,
+ "expert_success_rate": 0.9950248756218906,
+ "job": "demos-s3",
+ "key": "7e51fc9a87d72163",
+ "kind": "demos",
+ "mean_length": 44.64,
+ "params": {
+  "count": 200,
+  "seed": 3,
+  "variant": "b"
+ },
+ "seconds": 23.390130832998693
+}
