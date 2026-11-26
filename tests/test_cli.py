@@ -8,6 +8,7 @@ import pytest
 from simshift import cli, pilots
 from simshift.imitation import BCConfig
 from simshift.ppo import PPOConfig
+from simshift.shifts import Shift
 
 
 def fake_result() -> dict[str, Any]:
@@ -93,12 +94,14 @@ def test_pilot_expert_hands_its_options_to_the_pilot(
         return fake_result()
 
     monkeypatch.setattr(pilots, "run_expert_pilot", fake)
-    cli.main(["pilot-expert", "e", "--variant", "standard", "--eval-episodes", "9"])
+    argv = ["pilot-expert", "e", "--variant", "standard", "--eval-episodes", "9"]
+    cli.main([*argv, "--obs-noise", "0.005"])
     assert seen == {
         "name": "e",
         "variant": "standard",
         "eval_episodes": 9,
         "out_dir": Path("results/pilot"),
+        "shift": Shift(obs_noise_std=0.005),
     }
     assert "never_touched" in capsys.readouterr().out
 

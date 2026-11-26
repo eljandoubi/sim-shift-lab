@@ -222,12 +222,17 @@ def test_pilot_table_describes_each_pilot_and_lists_ppo_first(tmp_path: Path) ->
     write_json(tmp_path / "bc_z.json", pilot_record("z", "bc_pilot", 40, **raw))
     write_json(tmp_path / "ppo_b1.json", pilot_record("b1", "ppo_pilot", 50, **ppo))
     write_json(tmp_path / "expert_e.json", pilot_record("e", "expert_pilot", 42))
+    noisy = pilot_record("n", "expert_pilot", 0, shift={"obs_noise_std": 0.005})
+    write_json(tmp_path / "expert_n.json", noisy)
     rows = pilot_table(tmp_path).splitlines()
     assert rows[2].startswith("| b1 | PPO | b | 600k steps, 6 workers, initial std 1.00 | 1.00")
     assert rows[3].startswith("| e | Scripted expert | b | no training | 0.84")
-    assert rows[4].startswith("| a | BC-FM | b | 50 demos, 8000 steps | 0.92")
-    assert rows[4].endswith("| 1.00 |")
-    assert "| z | BC-MSE | b | 200 demos, 120 steps, chunk 1/1, raw inputs | 0.80" in rows[5]
+    assert rows[4].startswith(
+        "| n | Scripted expert | b | no training, observation noise 0.005 m | 0.00"
+    )
+    assert rows[5].startswith("| a | BC-FM | b | 50 demos, 8000 steps | 0.92")
+    assert rows[5].endswith("| 1.00 |")
+    assert "| z | BC-MSE | b | 200 demos, 120 steps, chunk 1/1, raw inputs | 0.80" in rows[6]
     assert rows[-1].startswith("Training seed 1; 50 nominal evaluation episodes each")
 
 

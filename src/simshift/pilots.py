@@ -16,7 +16,7 @@ from simshift.expert import ScriptedExpert, collect_demonstrations, demo_seed_st
 from simshift.files import write_json
 from simshift.imitation import BCConfig, ChunkPolicy, build_chunks, train_bc
 from simshift.ppo import PPOConfig, train_ppo
-from simshift.shifts import NOMINAL
+from simshift.shifts import NOMINAL, Shift
 from simshift.vec_env import lift_vec_env
 
 EVAL_ENV_SEED = 7  # one cube size for every evaluation, so policies face the same episodes
@@ -86,13 +86,15 @@ def run_ppo_pilot(
     return result
 
 
-def run_expert_pilot(name: str, variant: str, eval_episodes: int, out_dir: Path) -> dict[str, Any]:
-    """The scripted expert on nominal episodes: what a demonstration source can reach."""
+def run_expert_pilot(
+    name: str, variant: str, eval_episodes: int, out_dir: Path, shift: Shift = NOMINAL
+) -> dict[str, Any]:
+    """The scripted expert on episodes under one shift (nominal by default)."""
     env = LiftEnv(LiftConfig(variant=variant, env_seed=EVAL_ENV_SEED))
     try:
         started = time.perf_counter()
         episodes = run_episodes(
-            env, ScriptedExpert(env.action_dim), NOMINAL, eval_seeds(eval_episodes)
+            env, ScriptedExpert(env.action_dim), shift, eval_seeds(eval_episodes)
         )
         seconds = time.perf_counter() - started
     finally:
@@ -102,6 +104,7 @@ def run_expert_pilot(name: str, variant: str, eval_episodes: int, out_dir: Path)
         "kind": "expert_pilot",
         "variant": variant,
         "seed": 0,
+        "shift": shift.to_dict(),
         "code": git_state(),
         "eval": {
             **summarize(episodes),

@@ -12,6 +12,7 @@ import torch
 from simshift.envs import VARIANTS
 from simshift.imitation import KINDS, BCConfig
 from simshift.ppo import PPOConfig
+from simshift.shifts import Shift
 
 
 def _print_record(record: dict[str, float]) -> None:
@@ -61,6 +62,7 @@ def _pilot_expert(args: argparse.Namespace) -> None:
         variant=args.variant,
         eval_episodes=args.eval_episodes,
         out_dir=Path(args.out_dir),
+        shift=Shift(obs_noise_std=args.obs_noise),
     )
     print(json.dumps({k: result["eval"][k] for k in ("success_rate", "failure_modes")}), flush=True)
 
@@ -124,6 +126,7 @@ def build_parser() -> argparse.ArgumentParser:
     expert.add_argument("name")
     expert.add_argument("--variant", choices=VARIANTS, default="b")
     expert.add_argument("--eval-episodes", type=int, default=50)
+    expert.add_argument("--obs-noise", type=float, default=0.0, help="position noise std, meters")
     expert.add_argument("--out-dir", default="results/pilot")
     expert.set_defaults(handler=_pilot_expert)
 

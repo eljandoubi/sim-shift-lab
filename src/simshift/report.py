@@ -375,7 +375,8 @@ def _pilot_policy(record: dict[str, Any]) -> str:
 
 def _pilot_setting(record: dict[str, Any]) -> str:
     if record["kind"] == "expert_pilot":
-        return "no training"
+        noise = record.get("shift", {}).get("obs_noise_std", 0.0)
+        return "no training" + (f", observation noise {noise:g} m" if noise else "")
     if record["kind"] == "ppo_pilot":
         cfg = record["ppo"]
         std = math.exp(cfg["init_log_std"])

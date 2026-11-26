@@ -9,6 +9,7 @@ from simshift.files import read_json
 from simshift.imitation import BCConfig
 from simshift.pilots import git_state, run_bc_pilot, run_expert_pilot, run_ppo_pilot
 from simshift.ppo import PPOConfig
+from simshift.shifts import Shift
 
 
 def test_pilot_defaults_follow_the_recipe() -> None:
@@ -85,11 +86,14 @@ def test_bc_pilot_writes_its_record(tmp_path: Path) -> None:
 def test_expert_pilot_defaults() -> None:
     args = build_parser().parse_args(["pilot-expert", "demo"])
     assert (args.variant, args.eval_episodes, args.out_dir) == ("b", 50, "results/pilot")
+    assert args.obs_noise == 0.0
 
 
 @pytest.mark.slow
 def test_expert_pilot_writes_its_record(tmp_path: Path) -> None:
-    result = run_expert_pilot("t", "b", eval_episodes=2, out_dir=tmp_path)
+    shift = Shift(obs_noise_std=0.002)
+    result = run_expert_pilot("t", "b", eval_episodes=2, out_dir=tmp_path, shift=shift)
     record = read_json(tmp_path / "expert_t.json")
     assert record["kind"] == "expert_pilot" and record["eval"]["episodes"] == 2
+    assert record["shift"]["obs_noise_std"] == 0.002
     assert len(record["eval"]["episodes_detail"]) == 2 and result["name"] == "t"
