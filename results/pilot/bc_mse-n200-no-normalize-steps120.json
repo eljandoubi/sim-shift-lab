@@ -1,0 +1,358 @@
+{
+ "bc": {
+  "batch_size": 256,
+  "ema_decay": 0.995,
+  "execute": 4,
+  "flow_steps": 8,
+  "hidden": 256,
+  "horizon": 8,
+  "kind": "mse",
+  "layers": 3,
+  "learning_rate": 0.001,
+  "normalize": false,
+  "train_steps": 120
+ },
+ "checkpoint": "runs/pilot/mse-n200-no-normalize-steps120/bc.pt",
+ "code": {
+  "commit": "10bbf75",
+  "uncommitted_changes": false
+ },
+ "curve": [
+  {
+   "loss": 0.21620211079716684,
+   "step": 100
+  },
+  {
+   "loss": 0.14282559901475905,
+   "step": 120
+  }
+ ],
+ "demonstrations": {
+  "attempts": 200,
+  "collect_seconds": 37.25808537500052,
+  "count": 200,
+  "mean_length": 43.405,
+  "samples": 8681
+ },
+ "eval": {
+  "episodes": 50,
+  "episodes_detail": [
+   {
+    "failure_mode": "never_touched",
+    "first_success_step": null,
+    "seed": 100000,
+    "success": false
+   },
+   {
+    "failure_mode": "never_touched",
+    "first_success_step": null,
+    "seed": 100001,
+    "success": false
+   },
+   {
+    "failure_mode": "never_touched",
+    "first_success_step": null,
+    "seed": 100002,
+    "success": false
+   },
+   {
+    "failure_mode": "never_touched",
+    "first_success_step": null,
+    "seed": 100003,
+    "success": false
+   },
+   {
+    "failure_mode": "never_touched",
+    "first_success_step": null,
+    "seed": 100004,
+    "success": false
+   },
+   {
+    "failure_mode": "never_touched",
+    "first_success_step": null,
+    "seed": 100005,
+    "success": false
+   },
+   {
+    "failure_mode": "never_touched",
+    "first_success_step": null,
+    "seed": 100006,
+    "success": false
+   },
+   {
+    "failure_mode": "never_touched",
+    "first_success_step": null,
+    "seed": 100007,
+    "success": false
+   },
+   {
+    "failure_mode": "never_touched",
+    "first_success_step": null,
+    "seed": 100008,
+    "success": false
+   },
+   {
+    "failure_mode": "never_touched",
+    "first_success_step": null,
+    "seed": 100009,
+    "success": false
+   },
+   {
+    "failure_mode": "never_touched",
+    "first_success_step": null,
+    "seed": 100010,
+    "success": false
+   },
+   {
+    "failure_mode": "never_touched",
+    "first_success_step": null,
+    "seed": 100011,
+    "success": false
+   },
+   {
+    "failure_mode": "never_touched",
+    "first_success_step": null,
+    "seed": 100012,
+    "success": false
+   },
+   {
+    "failure_mode": "never_touched",
+    "first_success_step": null,
+    "seed": 100013,
+    "success": false
+   },
+   {
+    "failure_mode": "never_touched",
+    "first_success_step": null,
+    "seed": 100014,
+    "success": false
+   },
+   {
+    "failure_mode": "never_touched",
+    "first_success_step": null,
+    "seed": 100015,
+    "success": false
+   },
+   {
+    "failure_mode": "never_touched",
+    "first_success_step": null,
+    "seed": 100016,
+    "success": false
+   },
+   {
+    "failure_mode": "never_touched",
+    "first_success_step": null,
+    "seed": 100017,
+    "success": false
+   },
+   {
+    "failure_mode": "never_touched",
+    "first_success_step": null,
+    "seed": 100018,
+    "success": false
+   },
+   {
+    "failure_mode": "never_touched",
+    "first_success_step": null,
+    "seed": 100019,
+    "success": false
+   },
+   {
+    "failure_mode": "never_touched",
+    "first_success_step": null,
+    "seed": 100020,
+    "success": false
+   },
+   {
+    "failure_mode": "never_touched",
+    "first_success_step": null,
+    "seed": 100021,
+    "success": false
+   },
+   {
+    "failure_mode": "never_touched",
+    "first_success_step": null,
+    "seed": 100022,
+    "success": false
+   },
+   {
+    "failure_mode": "never_touched",
+    "first_success_step": null,
+    "seed": 100023,
+    "success": false
+   },
+   {
+    "failure_mode": "never_touched",
+    "first_success_step": null,
+    "seed": 100024,
+    "success": false
+   },
+   {
+    "failure_mode": "never_touched",
+    "first_success_step": null,
+    "seed": 100025,
+    "success": false
+   },
+   {
+    "failure_mode": "never_touched",
+    "first_success_step": null,
+    "seed": 100026,
+    "success": false
+   },
+   {
+    "failure_mode": "never_touched",
+    "first_success_step": null,
+    "seed": 100027,
+    "success": false
+   },
+   {
+    "failure_mode": "never_touched",
+    "first_success_step": null,
+    "seed": 100028,
+    "success": false
+   },
+   {
+    "failure_mode": "never_touched",
+    "first_success_step": null,
+    "seed": 100029,
+    "success": false
+   },
+   {
+    "failure_mode": "never_touched",
+    "first_success_step": null,
+    "seed": 100030,
+    "success": false
+   },
+   {
+    "failure_mode": "never_touched",
+    "first_success_step": null,
+    "seed": 100031,
+    "success": false
+   },
+   {
+    "failure_mode": "never_touched",
+    "first_success_step": null,
+    "seed": 100032,
+    "success": false
+   },
+   {
+    "failure_mode": "never_touched",
+    "first_success_step": null,
+    "seed": 100033,
+    "success": false
+   },
+   {
+    "failure_mode": "never_touched",
+    "first_success_step": null,
+    "seed": 100034,
+    "success": false
+   },
+   {
+    "failure_mode": "never_touched",
+    "first_success_step": null,
+    "seed": 100035,
+    "success": false
+   },
+   {
+    "failure_mode": "never_touched",
+    "first_success_step": null,
+    "seed": 100036,
+    "success": false
+   },
+   {
+    "failure_mode": "never_touched",
+    "first_success_step": null,
+    "seed": 100037,
+    "success": false
+   },
+   {
+    "failure_mode": "never_touched",
+    "first_success_step": null,
+    "seed": 100038,
+    "success": false
+   },
+   {
+    "failure_mode": "never_touched",
+    "first_success_step": null,
+    "seed": 100039,
+    "success": false
+   },
+   {
+    "failure_mode": "never_touched",
+    "first_success_step": null,
+    "seed": 100040,
+    "success": false
+   },
+   {
+    "failure_mode": "never_touched",
+    "first_success_step": null,
+    "seed": 100041,
+    "success": false
+   },
+   {
+    "failure_mode": "never_touched",
+    "first_success_step": null,
+    "seed": 100042,
+    "success": false
+   },
+   {
+    "failure_mode": "never_touched",
+    "first_success_step": null,
+    "seed": 100043,
+    "success": false
+   },
+   {
+    "failure_mode": "never_touched",
+    "first_success_step": null,
+    "seed": 100044,
+    "success": false
+   },
+   {
+    "failure_mode": "never_touched",
+    "first_success_step": null,
+    "seed": 100045,
+    "success": false
+   },
+   {
+    "failure_mode": "never_touched",
+    "first_success_step": null,
+    "seed": 100046,
+    "success": false
+   },
+   {
+    "failure_mode": "never_touched",
+    "first_success_step": null,
+    "seed": 100047,
+    "success": false
+   },
+   {
+    "failure_mode": "never_touched",
+    "first_success_step": null,
+    "seed": 100048,
+    "success": false
+   },
+   {
+    "failure_mode": "never_touched",
+    "first_success_step": null,
+    "seed": 100049,
+    "success": false
+   }
+  ],
+  "failure_modes": {
+   "lifted_then_dropped": 0,
+   "never_touched": 50,
+   "pushed_away": 0,
+   "timeout_with_cube_low": 0,
+   "touched_not_lifted": 0
+  },
+  "mean_first_success_step": null,
+  "seconds": 39.090021041,
+  "success_rate": 0.0
+ },
+ "expert_success_rate": 1.0,
+ "kind": "bc_pilot",
+ "name": "mse-n200-no-normalize-steps120",
+ "seed": 1,
+ "train_seconds": 0.9622368339987588,
+ "variant": "b"
+}

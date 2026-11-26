@@ -1,0 +1,332 @@
+{
+ "code": {
+  "commit": "10bbf75",
+  "uncommitted_changes": false
+ },
+ "eval": {
+  "episodes": 50,
+  "episodes_detail": [
+   {
+    "failure_mode": null,
+    "first_success_step": 107,
+    "seed": 100000,
+    "success": true
+   },
+   {
+    "failure_mode": null,
+    "first_success_step": 84,
+    "seed": 100001,
+    "success": true
+   },
+   {
+    "failure_mode": "touched_not_lifted",
+    "first_success_step": null,
+    "seed": 100002,
+    "success": false
+   },
+   {
+    "failure_mode": null,
+    "first_success_step": 120,
+    "seed": 100003,
+    "success": true
+   },
+   {
+    "failure_mode": null,
+    "first_success_step": 46,
+    "seed": 100004,
+    "success": true
+   },
+   {
+    "failure_mode": null,
+    "first_success_step": 47,
+    "seed": 100005,
+    "success": true
+   },
+   {
+    "failure_mode": "touched_not_lifted",
+    "first_success_step": null,
+    "seed": 100006,
+    "success": false
+   },
+   {
+    "failure_mode": null,
+    "first_success_step": 47,
+    "seed": 100007,
+    "success": true
+   },
+   {
+    "failure_mode": null,
+    "first_success_step": 48,
+    "seed": 100008,
+    "success": true
+   },
+   {
+    "failure_mode": "touched_not_lifted",
+    "first_success_step": null,
+    "seed": 100009,
+    "success": false
+   },
+   {
+    "failure_mode": null,
+    "first_success_step": 48,
+    "seed": 100010,
+    "success": true
+   },
+   {
+    "failure_mode": null,
+    "first_success_step": 51,
+    "seed": 100011,
+    "success": true
+   },
+   {
+    "failure_mode": null,
+    "first_success_step": 181,
+    "seed": 100012,
+    "success": true
+   },
+   {
+    "failure_mode": null,
+    "first_success_step": 64,
+    "seed": 100013,
+    "success": true
+   },
+   {
+    "failure_mode": null,
+    "first_success_step": 59,
+    "seed": 100014,
+    "success": true
+   },
+   {
+    "failure_mode": null,
+    "first_success_step": 47,
+    "seed": 100015,
+    "success": true
+   },
+   {
+    "failure_mode": null,
+    "first_success_step": 50,
+    "seed": 100016,
+    "success": true
+   },
+   {
+    "failure_mode": null,
+    "first_success_step": 93,
+    "seed": 100017,
+    "success": true
+   },
+   {
+    "failure_mode": null,
+    "first_success_step": 37,
+    "seed": 100018,
+    "success": true
+   },
+   {
+    "failure_mode": "touched_not_lifted",
+    "first_success_step": null,
+    "seed": 100019,
+    "success": false
+   },
+   {
+    "failure_mode": "lifted_then_dropped",
+    "first_success_step": null,
+    "seed": 100020,
+    "success": false
+   },
+   {
+    "failure_mode": null,
+    "first_success_step": 190,
+    "seed": 100021,
+    "success": true
+   },
+   {
+    "failure_mode": null,
+    "first_success_step": 115,
+    "seed": 100022,
+    "success": true
+   },
+   {
+    "failure_mode": null,
+    "first_success_step": 37,
+    "seed": 100023,
+    "success": true
+   },
+   {
+    "failure_mode": null,
+    "first_success_step": 98,
+    "seed": 100024,
+    "success": true
+   },
+   {
+    "failure_mode": null,
+    "first_success_step": 142,
+    "seed": 100025,
+    "success": true
+   },
+   {
+    "failure_mode": null,
+    "first_success_step": 41,
+    "seed": 100026,
+    "success": true
+   },
+   {
+    "failure_mode": null,
+    "first_success_step": 45,
+    "seed": 100027,
+    "success": true
+   },
+   {
+    "failure_mode": null,
+    "first_success_step": 132,
+    "seed": 100028,
+    "success": true
+   },
+   {
+    "failure_mode": null,
+    "first_success_step": 82,
+    "seed": 100029,
+    "success": true
+   },
+   {
+    "failure_mode": "touched_not_lifted",
+    "first_success_step": null,
+    "seed": 100030,
+    "success": false
+   },
+   {
+    "failure_mode": null,
+    "first_success_step": 119,
+    "seed": 100031,
+    "success": true
+   },
+   {
+    "failure_mode": null,
+    "first_success_step": 73,
+    "seed": 100032,
+    "success": true
+   },
+   {
+    "failure_mode": null,
+    "first_success_step": 141,
+    "seed": 100033,
+    "success": true
+   },
+   {
+    "failure_mode": null,
+    "first_success_step": 38,
+    "seed": 100034,
+    "success": true
+   },
+   {
+    "failure_mode": null,
+    "first_success_step": 113,
+    "seed": 100035,
+    "success": true
+   },
+   {
+    "failure_mode": null,
+    "first_success_step": 87,
+    "seed": 100036,
+    "success": true
+   },
+   {
+    "failure_mode": "touched_not_lifted",
+    "first_success_step": null,
+    "seed": 100037,
+    "success": false
+   },
+   {
+    "failure_mode": null,
+    "first_success_step": 149,
+    "seed": 100038,
+    "success": true
+   },
+   {
+    "failure_mode": null,
+    "first_success_step": 43,
+    "seed": 100039,
+    "success": true
+   },
+   {
+    "failure_mode": "touched_not_lifted",
+    "first_success_step": null,
+    "seed": 100040,
+    "success": false
+   },
+   {
+    "failure_mode": "touched_not_lifted",
+    "first_success_step": null,
+    "seed": 100041,
+    "success": false
+   },
+   {
+    "failure_mode": "touched_not_lifted",
+    "first_success_step": null,
+    "seed": 100042,
+    "success": false
+   },
+   {
+    "failure_mode": null,
+    "first_success_step": 108,
+    "seed": 100043,
+    "success": true
+   },
+   {
+    "failure_mode": null,
+    "first_success_step": 99,
+    "seed": 100044,
+    "success": true
+   },
+   {
+    "failure_mode": null,
+    "first_success_step": 181,
+    "seed": 100045,
+    "success": true
+   },
+   {
+    "failure_mode": "touched_not_lifted",
+    "first_success_step": null,
+    "seed": 100046,
+    "success": false
+   },
+   {
+    "failure_mode": "lifted_then_dropped",
+    "first_success_step": null,
+    "seed": 100047,
+    "success": false
+   },
+   {
+    "failure_mode": null,
+    "first_success_step": 150,
+    "seed": 100048,
+    "success": true
+   },
+   {
+    "failure_mode": null,
+    "first_success_step": 106,
+    "seed": 100049,
+    "success": true
+   }
+  ],
+  "failure_modes": {
+   "lifted_then_dropped": 2,
+   "never_touched": 0,
+   "pushed_away": 0,
+   "timeout_with_cube_low": 0,
+   "touched_not_lifted": 10
+  },
+  "mean_first_success_step": 89.94736842105263,
+  "seconds": 17.865127249999205,
+  "success_rate": 0.76
+ },
+ "kind": "expert_pilot",
+ "name": "expert-standard",
+ "seed": 0,
+ "shift": {
+  "action_delay": 0,
+  "action_noise_std": 0.0,
+  "cube_mass_scale": 1.0,
+  "friction_scale": 1.0,
+  "obs_noise_std": 0.0
+ },
+ "variant": "standard"
+}
