@@ -1,6 +1,6 @@
  1 killed    nominal level is no longer called nominal  [tests/test_shifts.py::test_grid_has_nominal_plus_one_cell_per_non_nominal_level]
- 2 killed    delay grid ends at 4 instead of 3  [tests/test_shifts.py::test_levels_are_the_ones_the_study_was_designed_with]
- 3 killed    delay 3 counted as inside the randomization range  [tests/test_shifts.py::test_randomization_covers_inside_and_outside_levels]
+ 2 killed    delay grid ends at 9 instead of 8  [tests/test_shifts.py::test_levels_are_the_ones_the_study_was_designed_with]
+ 3 killed    delay 5 counted as inside the randomization range  [tests/test_shifts.py::test_randomization_covers_inside_and_outside_levels]
  4 killed    randomized mass is sampled linearly, not log-uniformly  [tests/test_shifts.py::test_randomization_is_log_uniform]
  5 killed    mass shift leaves the inertia alone  [tests/test_physics.py::test_mass_scales_mass_and_inertia_together]
  6 killed    friction shifts compound instead of starting from the nominal value  [tests/test_physics.py::test_applying_twice_does_not_compound]
