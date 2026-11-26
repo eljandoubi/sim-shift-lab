@@ -37,7 +37,7 @@ from simshift.files import read_json
 from simshift.imitation import BCConfig, ChunkPolicy, build_chunks, train_bc
 from simshift.obs import RunningNorm
 from simshift.ppo import ActorCritic, PPOPolicy
-from simshift.shifts import NOMINAL, Shift, grid_cells
+from simshift.shifts import NOMINAL, Randomization, Shift, grid_cells
 
 
 def by_kind(jobs: list[Job]) -> dict[str, int]:
@@ -96,6 +96,25 @@ def test_the_worker_cap_changes_neither_the_keys_nor_the_batch_size() -> None:
 def test_fewer_workers_make_the_estimate_longer() -> None:
     few, many = Settings(max_workers=2), Settings(max_workers=6)
     assert total_seconds(plan(few)) > total_seconds(plan(many))
+
+
+def test_the_worker_cap_stretches_the_ppo_estimate() -> None:
+    def seconds(settings: Settings) -> float:
+        return next(j for j in plan(settings) if j.id == "ppo-nominal-s1").seconds
+
+    assert seconds(Settings(max_workers=3)) == pytest.approx(2 * seconds(Settings(max_workers=6)))
+
+
+def test_the_randomization_ranges_are_part_of_the_dr_keys_only() -> None:
+    base = {j.id: j.key for j in plan(Settings())}
+    wider = Settings(randomization=Randomization(delays=(0, 1, 2, 3)))
+    changed = {j.id: j.key for j in plan(wider)}
+    for policy in ("ppo-dr-s1", "ppo-dr-s3"):
+        assert base[policy] != changed[policy]
+        assert base[f"eval-{policy}"] != changed[f"eval-{policy}"]
+    for policy in ("ppo-nominal-s1", "bc-mse-n50-s1", "bc-flow-n200-s2"):
+        assert base[policy] == changed[policy]
+        assert base[f"eval-{policy}"] == changed[f"eval-{policy}"]
 
 
 def test_smoke_plan_is_small() -> None:
@@ -228,6 +247,66 @@ def test_describe_marks_finished_jobs_and_totals_the_rest(paths: Paths) -> None:
     assert text.count("done ") == 2 and text.count("todo ") == len(jobs) - 2
     assert f"{len(jobs) - 2} of {len(jobs)} jobs to run" in text
     assert "estimated wall time" in text and "budget 8 hours" in text
+
+
+class FakePolicy:
+    def save(self, path: Path) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"x")
+
+
+def test_ppo_jobs_randomize_the_physics_only_in_the_dr_family(
+    monkeypatch: pytest.MonkeyPatch, paths: Paths
+) -> None:
+    built: list[tuple[int, LiftConfig, Randomization | None]] = []
+    seeds: list[int] = []
+
+    class Vec:
+        def close(self) -> None:
+            return None
+
+    def fake_vec(
+        num_envs: int, config: LiftConfig, randomization: Randomization | None = None
+    ) -> Vec:
+        built.append((num_envs, config, randomization))
+        return Vec()
+
+    def fake_train(vec: Vec, config: Any, seed: int, log: Any) -> tuple[FakePolicy, list[Any]]:
+        seeds.append(seed)
+        return FakePolicy(), [{"steps": 1.0}]
+
+    monkeypatch.setattr(campaign, "lift_vec_env", fake_vec)
+    monkeypatch.setattr(campaign, "train_ppo", fake_train)
+    settings = Settings(max_workers=3)
+    jobs = {job.id: job for job in plan(settings)}
+    for job_id in ("ppo-nominal-s2", "ppo-dr-s3"):
+        record = campaign.run_ppo(jobs[job_id], settings, paths)
+        assert paths.checkpoint(job_id).exists() and record["ppo_effective"]["num_envs"] == 3
+    (nominal_workers, nominal_env, nominal_ranges), (dr_workers, dr_env, dr_ranges) = built
+    assert nominal_ranges is None and dr_ranges == settings.randomization
+    assert (nominal_workers, dr_workers) == (3, 3) and seeds == [2, 3]
+    assert (nominal_env.env_seed, dr_env.env_seed) == (200, 300)
+    assert (nominal_env.variant, dr_env.variant) == ("b", "b")
+
+
+def test_a_failed_ppo_run_still_closes_its_simulator_processes(
+    monkeypatch: pytest.MonkeyPatch, paths: Paths
+) -> None:
+    closed: list[bool] = []
+
+    class Vec:
+        def close(self) -> None:
+            closed.append(True)
+
+    def explode(*args: Any, **kwargs: Any) -> None:
+        raise RuntimeError("diverged")
+
+    monkeypatch.setattr(campaign, "lift_vec_env", lambda *args, **kwargs: Vec())
+    monkeypatch.setattr(campaign, "train_ppo", explode)
+    job = next(j for j in plan(Settings()) if j.id == "ppo-dr-s1")
+    with pytest.raises(RuntimeError, match="diverged"):
+        campaign.run_ppo(job, Settings(), paths)
+    assert closed == [True]
 
 
 def test_evaluate_cells_splits_the_episodes_and_restores_the_seed_order() -> None:

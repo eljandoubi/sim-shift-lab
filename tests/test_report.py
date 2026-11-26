@@ -146,8 +146,19 @@ def test_verdict_text_reports_all_three_falsifiers(data: CampaignData) -> None:
 
 def test_a_family_below_the_nominal_bar_is_named(tmp_path: Path) -> None:
     write_campaign(tmp_path, nominal_ppo_fails=("nominal",))
-    text = verdict_text(load_campaign(tmp_path))
-    assert "Families below 0.90 at nominal: PPO" in text
+    loaded = load_campaign(tmp_path)
+    assert "Families below 0.90 at nominal: PPO" in verdict_text(loaded)
+    # the nominal cell is the nominal level of every family, but it is not a shift
+    assert verdicts(loaded)["dr_families_with_gain"] == []
+
+
+def test_a_gain_whose_interval_reaches_zero_does_not_count(tmp_path: Path) -> None:
+    write_campaign(tmp_path)
+    write_eval(tmp_path, "ppo-nominal-s0", {"friction_4": EPISODES - 1})
+    loaded = load_campaign(tmp_path)
+    gap = difference(loaded, "ppo-dr", "ppo-nominal", "friction_4")
+    assert gap.mean > 0 and not gap.excludes_zero()
+    assert verdicts(loaded)["dr_families_with_gain"] == []
 
 
 def test_failure_table_sums_the_shifted_cells_only(data: CampaignData) -> None:
