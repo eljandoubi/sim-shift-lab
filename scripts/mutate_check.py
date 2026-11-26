@@ -1,0 +1,278 @@
+"""Apply hand-made faults one at a time to a copy of the sources and check that the tests fail.
+
+Each fault changes one expression in one module. The original files are never touched: the
+sources and the tests are copied to a temporary folder, the fault is written there, the tests
+that should notice it run against the copy, and the file is restored before the next fault.
+A fault counts as killed when pytest exits with code 1 (a test failed). Code 0 means the tests
+missed it, and anything else means the copy did not run properly; both make this script exit
+with a non-zero status.
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from dataclasses import dataclass
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+@dataclass(frozen=True)
+class Fault:
+    name: str
+    path: str
+    old: str
+    new: str
+    tests: tuple[str, ...]
+
+
+FAULTS = (
+    Fault(
+        "nominal level is no longer called nominal",
+        "src/simshift/shifts.py",
+        "if level == getattr(NOMINAL, field):",
+        "if level != getattr(NOMINAL, field):",
+        ("tests/test_shifts.py",),
+    ),
+    Fault(
+        "delay grid ends at 4 instead of 3",
+        "src/simshift/shifts.py",
+        "DELAY_LEVELS = (0, 1, 2, 3)",
+        "DELAY_LEVELS = (0, 1, 2, 4)",
+        ("tests/test_shifts.py",),
+    ),
+    Fault(
+        "delay 3 counted as inside the randomization range",
+        "src/simshift/shifts.py",
+        "return level in self.delays",
+        "return level <= 3",
+        ("tests/test_shifts.py",),
+    ),
+    Fault(
+        "randomized mass is sampled linearly, not log-uniformly",
+        "src/simshift/shifts.py",
+        "mass = float(np.exp(rng.uniform(*np.log(self.mass_range))))",
+        "mass = float(rng.uniform(*self.mass_range))",
+        ("tests/test_shifts.py",),
+    ),
+    Fault(
+        "mass shift leaves the inertia alone",
+        "src/simshift/physics.py",
+        "self.model.body_inertia[self.body] = self.nominal_inertia * scale",
+        "self.model.body_inertia[self.body] = self.nominal_inertia",
+        ("tests/test_physics.py",),
+    ),
+    Fault(
+        "friction shifts compound instead of starting from the nominal value",
+        "src/simshift/physics.py",
+        "self.model.geom_friction[self.geoms, 0] = self.nominal_friction * shift.friction_scale",
+        "self.model.geom_friction[self.geoms, 0] *= shift.friction_scale",
+        ("tests/test_physics.py",),
+    ),
+    Fault(
+        "finger pad geoms also match the arm collision geoms",
+        "src/simshift/physics.py",
+        'if "finger" in name and "pad" in name and "collision" in name',
+        'if "finger" in name and "collision" in name',
+        ("tests/test_physics.py",),
+    ),
+    Fault(
+        "the delay line is one step too long",
+        "src/simshift/envs.py",
+        "for _ in range(steps))",
+        "for _ in range(steps + 1))",
+        (
+            "tests/test_envs.py::test_delay_line_zero_steps_passes_through",
+            "tests/test_envs.py::test_delay_line_returns_zeros_then_the_old_commands",
+        ),
+    ),
+    Fault(
+        "action noise uses the observation noise level",
+        "src/simshift/envs.py",
+        "0.0, self.shift.action_noise_std, self.action_dim",
+        "0.0, self.shift.obs_noise_std, self.action_dim",
+        ("tests/test_envs.py::test_action_noise_changes_the_run_but_replays_with_the_seed",),
+    ),
+    Fault(
+        "observation noise misses the cube position",
+        "src/simshift/obs.py",
+        'POSITION_KEYS = ("robot0_eef_pos", "cube_pos")',
+        'POSITION_KEYS = ("robot0_eef_pos",)',
+        ("tests/test_obs.py",),
+    ),
+    Fault(
+        "running variance drops the cross term of the parallel update",
+        "src/simshift/obs.py",
+        "delta**2 * self.count * len(rows) / total",
+        "delta**2 * self.count / total",
+        ("tests/test_obs.py",),
+    ),
+    Fault(
+        "GAE forgets the lambda factor",
+        "src/simshift/ppo.py",
+        "carry = delta + gamma * lam * alive * carry",
+        "carry = delta + gamma * alive * carry",
+        ("tests/test_ppo.py",),
+    ),
+    Fault(
+        "clipped objective takes the larger term",
+        "src/simshift/ppo.py",
+        "-torch.min(ratio * advantages, clipped * advantages).mean()",
+        "-torch.max(ratio * advantages, clipped * advantages).mean()",
+        ("tests/test_ppo.py",),
+    ),
+    Fault(
+        "time-limit bootstrap forgets the discount",
+        "src/simshift/ppo.py",
+        "return rewards + gamma * np.where(dones, terminal_values, 0.0)",
+        "return rewards + np.where(dones, terminal_values, 0.0)",
+        ("tests/test_ppo.py",),
+    ),
+    Fault(
+        "Euler steps are evaluated at the middle of the interval",
+        "src/simshift/imitation.py",
+        "t = torch.full((x.shape[0], 1), k / steps)",
+        "t = torch.full((x.shape[0], 1), (k + 0.5) / steps)",
+        ("tests/test_imitation.py",),
+    ),
+    Fault(
+        "flow-matching target velocity has the wrong sign",
+        "src/simshift/imitation.py",
+        "loss = ((net(batch_obs, x_t, t) - (target - noise)) ** 2).mean()",
+        "loss = ((net(batch_obs, x_t, t) - (noise - target)) ** 2).mean()",
+        ("tests/test_imitation.py",),
+    ),
+    Fault(
+        "chunks are padded with zeros instead of the last action",
+        "src/simshift/imitation.py",
+        "padded = np.concatenate([act, np.repeat(act[-1:], horizon - 1, axis=0)])",
+        "padded = np.concatenate([act, np.zeros((horizon - 1, act.shape[1]))])",
+        ("tests/test_imitation.py",),
+    ),
+    Fault(
+        "EMA moves toward the weights with the decay as step",
+        "src/simshift/imitation.py",
+        "shadow.lerp_(param, 1.0 - decay)",
+        "shadow.lerp_(param, decay)",
+        ("tests/test_imitation.py",),
+    ),
+    Fault(
+        "bootstrap interval is 90 percent wide",
+        "src/simshift/stats.py",
+        "np.quantile(replicates, [alpha / 2, 1 - alpha / 2])",
+        "np.quantile(replicates, [alpha, 1 - alpha])",
+        ("tests/test_stats.py",),
+    ),
+    Fault(
+        "paired difference adds the two rates",
+        "src/simshift/stats.py",
+        "return _interval(a.mean() - b.mean(), replicates, alpha)",
+        "return _interval(a.mean() + b.mean(), replicates, alpha)",
+        ("tests/test_stats.py",),
+    ),
+    Fault(
+        "a dropped cube is called a low timeout",
+        "src/simshift/failure_modes.py",
+        "if trace.cube_rise[-1] < LIFT_MARGIN:",
+        "if trace.cube_rise[-1] >= LIFT_MARGIN:",
+        ("tests/test_failure_modes.py",),
+    ),
+    Fault(
+        "a pushed cube is called untouched",
+        "src/simshift/failure_modes.py",
+        "if not np.any(trace.touched):",
+        "if not np.all(trace.touched):",
+        ("tests/test_failure_modes.py",),
+    ),
+    Fault(
+        "first success step is off by one",
+        "src/simshift/evaluation.py",
+        "return Episode(seed, True, step, None)",
+        "return Episode(seed, True, step + 1, None)",
+        ("tests/test_evaluation.py",),
+    ),
+)
+
+
+def run_tests(workdir: Path, tests: tuple[str, ...]) -> tuple[int, list[str]]:
+    env = {**os.environ, "PYTHONPATH": str(workdir / "src"), "PYTHONDONTWRITEBYTECODE": "1"}
+    command = [sys.executable, "-m", "pytest", "-x", "-q", "-p", "no:cacheprovider", "-rf", *tests]
+    done = subprocess.run(command, cwd=workdir, env=env, capture_output=True, text=True)
+    failed = re.findall(r"^FAILED (\S+)", done.stdout, flags=re.M)
+    return done.returncode, failed
+
+
+def check_copy_is_imported(workdir: Path) -> None:
+    env = {**os.environ, "PYTHONPATH": str(workdir / "src")}
+    code = "import simshift; print(simshift.__file__)"
+    done = subprocess.run(
+        [sys.executable, "-c", code], cwd=workdir, env=env, capture_output=True, text=True
+    )
+    if not done.stdout.strip().startswith(str(workdir)):
+        raise SystemExit(f"the copy is not the code under test: {done.stdout.strip()}")
+
+
+def check_faults() -> None:
+    """Every fault must name one expression that exists exactly once, so none is a typo."""
+    for fault in FAULTS:
+        found = (ROOT / fault.path).read_text().count(fault.old)
+        if found != 1:
+            raise SystemExit(f"{fault.name}: {found} matches of {fault.old!r} in {fault.path}")
+        if fault.old == fault.new:
+            raise SystemExit(f"{fault.name}: the fault changes nothing")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, help="also write the report to this file")
+    args = parser.parse_args()
+    check_faults()
+
+    lines: list[str] = []
+
+    def say(text: str) -> None:
+        print(text, flush=True)
+        lines.append(text)
+
+    with tempfile.TemporaryDirectory(prefix="simshift-mutants-") as tmp:
+        workdir = Path(tmp)
+        shutil.copytree(ROOT / "src", workdir / "src")
+        shutil.copytree(ROOT / "tests", workdir / "tests")
+        shutil.copy(ROOT / "pyproject.toml", workdir / "pyproject.toml")
+        check_copy_is_imported(workdir)
+
+        code, _ = run_tests(workdir, ("tests",))
+        if code != 0:
+            raise SystemExit(f"the tests fail without any fault (exit code {code})")
+
+        survived = 0
+        for number, fault in enumerate(FAULTS, 1):
+            target = workdir / fault.path
+            original = (ROOT / fault.path).read_text()
+            target.write_text(original.replace(fault.old, fault.new))
+            try:
+                code, failed = run_tests(workdir, fault.tests)
+            finally:
+                target.write_text(original)
+            if code == 1:
+                say(f"{number:2d} killed    {fault.name}  [{failed[0] if failed else '?'}]")
+            else:
+                survived += 1
+                say(f"{number:2d} SURVIVED  {fault.name}  [pytest exit code {code}]")
+        say(f"{len(FAULTS) - survived} of {len(FAULTS)} faults killed")
+
+    if args.output:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text("\n".join(lines) + "\n")
+    if survived:
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()
