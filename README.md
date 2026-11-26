@@ -16,16 +16,36 @@ A family where nominal PPO already succeeds almost everywhere leaves no room for
 
 ### Pilots
 
-Short runs on nominal physics, used to choose the task variant and to check that every learner can solve it. Failures and ablations are kept. `scripts/run_bc_pilots.sh` and `scripts/run_task_pilots.sh` re-run them.
+Short runs on nominal physics, used to choose the task variant and to check that every learner can solve it. Failures and ablations are kept. PPO trained with domain randomization (`dr1`) is evaluated on nominal episodes too, like every other row. `scripts/run_bc_pilots.sh` and `scripts/run_task_pilots.sh` re-run them.
 
 <!-- pilots:start -->
-To be filled by `scripts/make_tables.py`.
+| Pilot | Policy | Variant | Setting | Nominal success | Expert on the same episodes |
+|---|---|---|---|---|---|
+| b1 | PPO | b | 600k steps, 6 workers, initial std 0.37 | 1.00 (1.00, 1.00) |  |
+| dr1 | PPO | b | 600k steps, 6 workers, initial std 0.37, domain randomization | 1.00 (1.00, 1.00) |  |
+| std1 | PPO | standard | 600k steps, 6 workers, initial std 0.37 | 0.98 (0.94, 1.00) |  |
+| expert-b | Scripted expert | b | no training | 1.00 (1.00, 1.00) |  |
+| expert-b-noise-0.001 | Scripted expert | b | no training, observation noise 0.001 m | 1.00 (1.00, 1.00) |  |
+| expert-b-noise-0.002 | Scripted expert | b | no training, observation noise 0.002 m | 0.98 (0.94, 1.00) |  |
+| expert-b-noise-0.005 | Scripted expert | b | no training, observation noise 0.005 m | 0.00 (0.00, 0.00) |  |
+| expert-standard | Scripted expert | standard | no training | 0.76 (0.64, 0.88) |  |
+| flow-n200 | BC-FM | b | 200 demos, 8000 steps | 0.98 (0.94, 1.00) | 1.00 |
+| flow-n50 | BC-FM | b | 50 demos, 8000 steps | 0.92 (0.84, 0.98) | 1.00 |
+| mse-n200 | BC-MSE | b | 200 demos, 8000 steps | 0.98 (0.94, 1.00) | 1.00 |
+| mse-n200-no-chunks | BC-MSE | b | 200 demos, 8000 steps, chunk 1/1 | 1.00 (1.00, 1.00) | 1.00 |
+| mse-n200-no-normalize | BC-MSE | b | 200 demos, 8000 steps, raw inputs | 0.88 (0.78, 0.96) | 1.00 |
+| mse-n200-no-normalize-steps120 | BC-MSE | b | 200 demos, 120 steps, raw inputs | 0.00 (0.00, 0.00) | 1.00 |
+| mse-n200-steps1000 | BC-MSE | b | 200 demos, 1000 steps | 1.00 (1.00, 1.00) | 1.00 |
+| mse-n200-steps120 | BC-MSE | b | 200 demos, 120 steps | 1.00 (1.00, 1.00) | 1.00 |
+| mse-n50 | BC-MSE | b | 50 demos, 8000 steps | 0.80 (0.70, 0.90) | 1.00 |
+
+Training seed 1; 50 nominal evaluation episodes each; the interval resamples episodes only.
 <!-- pilots:end -->
 
 ### Full campaign
 
 <!-- campaign:start -->
-To be filled by `scripts/make_tables.py`.
+The full campaign has not been run yet.
 <!-- campaign:end -->
 
 Both blocks and the figures in `results/figures/` are written by `uv run python scripts/make_tables.py` from the JSON files in `results/pilot/` and `results/full/`.
