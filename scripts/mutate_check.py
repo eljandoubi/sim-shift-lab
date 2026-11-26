@@ -309,6 +309,56 @@ FAULTS = (
         '"*" if randomization.covers(family, level) else ""',
         ("tests/test_report.py",),
     ),
+    Fault(
+        "the stored action is the clipped one, not the sampled one",
+        "src/simshift/ppo.py",
+        "buf_obs[t], buf_act[t] = z.numpy(), action.numpy()",
+        "buf_obs[t], buf_act[t] = z.numpy(), "
+        "np.clip(action.numpy(), vec_env.action_low, vec_env.action_high)",
+        ("tests/test_ppo.py",),
+    ),
+    Fault(
+        "advantages are not normalized",
+        "src/simshift/ppo.py",
+        'flat["adv"] = (flat["adv"] - flat["adv"].mean()) / (flat["adv"].std() + 1e-8)',
+        'flat["adv"] = flat["adv"]',
+        ("tests/test_ppo.py",),
+    ),
+    Fault(
+        "the time-limit bootstrap reads the observation after the reset",
+        "src/simshift/ppo.py",
+        'np.stack([infos[i]["terminal_obs"] for i in np.flatnonzero(done)])',
+        "np.stack([next_obs[i] for i in np.flatnonzero(done)])",
+        ("tests/test_ppo.py",),
+    ),
+    Fault(
+        "the discounted return does not restart after an episode",
+        "src/simshift/ppo.py",
+        "discounted[done] = 0.0",
+        "discounted[done] += 0.0",
+        ("tests/test_ppo.py",),
+    ),
+    Fault(
+        "the learning rate does not decay",
+        "src/simshift/ppo.py",
+        'group["lr"] = config.learning_rate * (1.0 - update / num_updates)',
+        'group["lr"] = config.learning_rate',
+        ("tests/test_ppo.py",),
+    ),
+    Fault(
+        "the entropy bonus has the wrong sign",
+        "src/simshift/ppo.py",
+        "- config.entropy_coef * entropy",
+        "+ config.entropy_coef * entropy",
+        ("tests/test_ppo.py",),
+    ),
+    Fault(
+        "rewards are divided by the variance of the return, not its std",
+        "src/simshift/ppo.py",
+        "reward / return_norm.std[0], -10.0, 10.0",
+        "reward / return_norm.std[0] ** 2, -10.0, 10.0",
+        ("tests/test_ppo.py",),
+    ),
 )
 
 
