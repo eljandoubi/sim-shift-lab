@@ -239,6 +239,7 @@ A cell moves one family and leaves the others nominal, so the grid has 21 cells:
 ## Status and limits
 
 - The tests, the pilots, the campaign runner's smoke test and the full campaign ran. The campaign is 46 jobs (training of three seeds per family, evaluation on 21 cells, the Euler-step ablation): 1.8 hours of job time, about an hour and 50 minutes of wall time on one 10-core Mac with six simulator processes.
+- Provenance: each file in `results/full/` records the commit it ran on. 17 record `83458b7` and 29 record `5e61fef`, which differ only in `results/mutants.txt`. The last 10 files (the flow-matching evaluations and ablations) also record `uncommitted_changes: true`: I regenerated the README tables from the partial results while they ran, and `README.md` was the only modified file. No source file changed during the campaign.
 - Everything is sim-to-sim. The shifts change parameters of the same simulator, so nothing here says how a policy behaves on a real arm.
 - Only variant b is evaluated. Lift with a fixed cube yaw is an easy task, so differences between policies can only show up under shifts, and a shift that does not change the physics enough shows no difference at all.
 - Pilots use one training seed and 50 episodes. At that size an interval is about plus or minus 0.06 near 0.95 and plus or minus 0.14 near 0.5, so a pilot cannot separate policies that differ by a few points.
