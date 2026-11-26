@@ -16,7 +16,7 @@ A family where nominal PPO already succeeds almost everywhere leaves no room for
 
 ### Pilots
 
-Short runs on nominal physics, used to choose the task variant and to check that every learner can solve it. Failures and ablations are kept. `scripts/run_bc_pilots.sh` and `simshift pilot-ppo`, `pilot-expert` re-run them.
+Short runs on nominal physics, used to choose the task variant and to check that every learner can solve it. Failures and ablations are kept. `scripts/run_bc_pilots.sh` and `scripts/run_task_pilots.sh` re-run them.
 
 <!-- pilots:start -->
 To be filled by `scripts/make_tables.py`.
@@ -38,8 +38,7 @@ uv run ruff check . && uv run ruff format --check . && uv run pytest
 uv run pytest -m slow                          # simulator tests, a few minutes
 
 sh scripts/run_bc_pilots.sh                    # behavior cloning pilots, about five minutes
-uv run simshift pilot-expert expert-b --variant b
-uv run simshift pilot-ppo b1 --variant b       # about 12 minutes on 6 cores
+sh scripts/run_task_pilots.sh                  # expert and PPO on both variants, about 30 minutes
 
 uv run python scripts/run_full_suite.py --list # jobs with estimated time, runs nothing
 (nohup nice -n 10 uv run python scripts/run_full_suite.py > runs/full_suite.log 2>&1 &)
