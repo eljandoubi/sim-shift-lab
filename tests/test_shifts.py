@@ -4,14 +4,27 @@ import numpy as np
 import pytest
 
 from simshift.shifts import (
+    ACTION_NOISE_LEVELS,
+    DELAY_LEVELS,
     FAMILIES,
+    FRICTION_LEVELS,
+    MASS_LEVELS,
     NOMINAL,
+    OBS_NOISE_LEVELS,
     Randomization,
     Shift,
     cell_name,
     family_shift,
     grid_cells,
 )
+
+
+def test_levels_are_the_ones_the_study_was_designed_with() -> None:
+    assert FRICTION_LEVELS == (0.25, 0.5, 1.0, 2.0, 4.0)
+    assert MASS_LEVELS == (0.5, 1.0, 2.0, 4.0, 8.0)
+    assert DELAY_LEVELS == (0, 1, 2, 3)
+    assert ACTION_NOISE_LEVELS == (0.0, 0.1, 0.2, 0.4)
+    assert OBS_NOISE_LEVELS == (0.0, 0.005, 0.01, 0.02)
 
 
 def test_default_shift_is_nominal() -> None:
