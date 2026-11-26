@@ -7,7 +7,7 @@ import pytest
 from simshift.cli import build_parser
 from simshift.files import read_json
 from simshift.imitation import BCConfig
-from simshift.pilots import git_state, run_bc_pilot, run_ppo_pilot
+from simshift.pilots import git_state, run_bc_pilot, run_expert_pilot, run_ppo_pilot
 from simshift.ppo import PPOConfig
 
 
@@ -80,3 +80,16 @@ def test_bc_pilot_writes_its_record(tmp_path: Path) -> None:
     assert record["demonstrations"]["count"] == 2 and record["eval"]["episodes"] == 1
     assert record["expert_success_rate"] in (0.0, 1.0) and (tmp_path / "t" / "bc.pt").exists()
     assert result["kind"] == "bc_pilot" and len(record["curve"]) == 1
+
+
+def test_expert_pilot_defaults() -> None:
+    args = build_parser().parse_args(["pilot-expert", "demo"])
+    assert (args.variant, args.eval_episodes, args.out_dir) == ("b", 50, "results/pilot")
+
+
+@pytest.mark.slow
+def test_expert_pilot_writes_its_record(tmp_path: Path) -> None:
+    result = run_expert_pilot("t", "b", eval_episodes=2, out_dir=tmp_path)
+    record = read_json(tmp_path / "expert_t.json")
+    assert record["kind"] == "expert_pilot" and record["eval"]["episodes"] == 2
+    assert len(record["eval"]["episodes_detail"]) == 2 and result["name"] == "t"

@@ -53,6 +53,18 @@ def _pilot_ppo(args: argparse.Namespace) -> None:
     print(json.dumps({k: result["eval"][k] for k in ("success_rate", "failure_modes")}), flush=True)
 
 
+def _pilot_expert(args: argparse.Namespace) -> None:
+    from simshift.pilots import run_expert_pilot
+
+    result = run_expert_pilot(
+        name=args.name,
+        variant=args.variant,
+        eval_episodes=args.eval_episodes,
+        out_dir=Path(args.out_dir),
+    )
+    print(json.dumps({k: result["eval"][k] for k in ("success_rate", "failure_modes")}), flush=True)
+
+
 def _pilot_bc(args: argparse.Namespace) -> None:
     from simshift.pilots import run_bc_pilot
 
@@ -107,6 +119,13 @@ def build_parser() -> argparse.ArgumentParser:
     ppo.add_argument("--out-dir", default="results/pilot")
     ppo.add_argument("--runs-dir", default="runs/pilot")
     ppo.set_defaults(handler=_pilot_ppo)
+
+    expert = commands.add_parser("pilot-expert", help="the scripted expert on nominal episodes")
+    expert.add_argument("name")
+    expert.add_argument("--variant", choices=VARIANTS, default="b")
+    expert.add_argument("--eval-episodes", type=int, default=50)
+    expert.add_argument("--out-dir", default="results/pilot")
+    expert.set_defaults(handler=_pilot_expert)
 
     bc = commands.add_parser("pilot-bc", help="collect expert demonstrations and train one policy")
     bc.add_argument("name")

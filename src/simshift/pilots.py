@@ -86,6 +86,33 @@ def run_ppo_pilot(
     return result
 
 
+def run_expert_pilot(name: str, variant: str, eval_episodes: int, out_dir: Path) -> dict[str, Any]:
+    """The scripted expert on nominal episodes: what a demonstration source can reach."""
+    env = LiftEnv(LiftConfig(variant=variant, env_seed=EVAL_ENV_SEED))
+    try:
+        started = time.perf_counter()
+        episodes = run_episodes(
+            env, ScriptedExpert(env.action_dim), NOMINAL, eval_seeds(eval_episodes)
+        )
+        seconds = time.perf_counter() - started
+    finally:
+        env.close()
+    result = {
+        "name": name,
+        "kind": "expert_pilot",
+        "variant": variant,
+        "seed": 0,
+        "code": git_state(),
+        "eval": {
+            **summarize(episodes),
+            "seconds": seconds,
+            "episodes_detail": [e.to_dict() for e in episodes],
+        },
+    }
+    write_json(out_dir / f"expert_{name}.json", result)
+    return result
+
+
 def run_bc_pilot(
     name: str,
     variant: str,
