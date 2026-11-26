@@ -10,6 +10,8 @@ from simshift.failure_modes import LABELS
 from simshift.files import write_json
 from simshift.report import (
     POLICY_FAMILIES,
+    SHORT_TITLES,
+    TITLES,
     CampaignData,
     build_sections,
     difference,
@@ -190,6 +192,32 @@ def test_figures_are_written_as_png(data: CampaignData, tmp_path: Path) -> None:
     ):
         plot(data, tmp_path / name)
         assert (tmp_path / name).read_bytes()[:4] == b"\x89PNG"
+
+
+def test_every_policy_has_its_own_short_name() -> None:
+    assert set(SHORT_TITLES) == set(TITLES)
+    assert len(set(SHORT_TITLES.values())) == len(SHORT_TITLES)
+
+
+def test_failure_chart_gives_each_bar_its_own_name(
+    data: CampaignData, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    original = plt.Figure.savefig
+    seen: list[str] = []
+
+    def spy(self: Any, *args: Any, **kwargs: Any) -> None:
+        seen.extend(label.get_text() for label in self.axes[0].get_xticklabels())
+        original(self, *args, **kwargs)
+
+    monkeypatch.setattr(plt.Figure, "savefig", spy)
+    plot_failures(data, tmp_path / "b.png")
+    assert len(seen) == len(data.families())
+    assert len(set(seen)) == len(seen)
 
 
 def test_sections_without_a_campaign_say_so(tmp_path: Path) -> None:

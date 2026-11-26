@@ -33,6 +33,17 @@ TITLES = {
     "bc-flow-n200": "BC-FM, 200 demos",
     "expert": "Scripted expert (reference)",
 }
+# Axis names of the failure chart. The text before the comma of TITLES drops the number of
+# demonstrations, and two bars then carry the same name.
+SHORT_TITLES = {
+    "ppo-nominal": "PPO",
+    "ppo-dr": "PPO + DR",
+    "bc-mse-n50": "BC-MSE 50",
+    "bc-mse-n200": "BC-MSE 200",
+    "bc-flow-n50": "BC-FM 50",
+    "bc-flow-n200": "BC-FM 200",
+    "expert": "expert",
+}
 FAMILY_TITLES = {
     "friction": "Friction scale",
     "mass": "Cube mass scale",
@@ -278,6 +289,12 @@ def _pyplot() -> Any:
     return plt
 
 
+def _legend_below(fig: Any, ax: Any) -> None:
+    handles, labels = ax.get_legend_handles_labels()
+    fig.legend(handles, labels, loc="lower center", ncol=len(labels), fontsize=8, frameon=False)
+    fig.tight_layout(rect=(0, 0.1, 1, 1))
+
+
 def plot_success(data: CampaignData, path: Path) -> None:
     plt = _pyplot()
     fig, axes = plt.subplots(1, len(FAMILIES), figsize=(20, 3.6), sharey=True)
@@ -292,8 +309,7 @@ def plot_success(data: CampaignData, path: Path) -> None:
         ax.set_ylim(-0.02, 1.02)
         ax.grid(alpha=0.3)
     axes[0].set_ylabel("success rate")
-    axes[-1].legend(fontsize=7, loc="lower left")
-    fig.tight_layout()
+    _legend_below(fig, axes[-1])
     fig.savefig(path, dpi=140)
     plt.close(fig)
 
@@ -322,15 +338,14 @@ def plot_failures(data: CampaignData, path: Path) -> None:
             bottom += shares[:, j]
         ax.set_xticks(
             range(len(policies)),
-            [TITLES[p].split(",")[0][:14] for p in policies],
+            [SHORT_TITLES[p] for p in policies],
             rotation=60,
             ha="right",
             fontsize=7,
         )
         ax.set_title(FAMILY_TITLES[family], fontsize=9)
     axes[0].set_ylabel("share of episodes (shifted cells)")
-    axes[-1].legend(fontsize=7, loc="lower left")
-    fig.tight_layout()
+    _legend_below(fig, axes[-1])
     fig.savefig(path, dpi=140)
     plt.close(fig)
 
