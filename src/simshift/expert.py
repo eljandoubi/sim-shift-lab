@@ -35,8 +35,9 @@ class ScriptedExpert:
 
     A learner that sees the same observation can therefore represent the expert exactly:
     the phase is read from the horizontal error, the height above the cube and the finger opening.
-    It never rotates the gripper: that is enough for variant b, and about 83 percent of the
-    episodes on the standard variant, where the cube yaw is random.
+    It never rotates the gripper: that is enough for variant b, and for about three quarters
+    of the episodes on the standard variant, where the cube yaw is random (the pilot table
+    in the README has the measured rate).
     """
 
     def __init__(self, action_dim: int, action_noise: float = 0.02, jitter: bool = True) -> None:
