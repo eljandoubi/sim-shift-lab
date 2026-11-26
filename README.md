@@ -1,2 +1,101 @@
-sim-shift-lab measures how much success a manipulation policy keeps when the simulator changes.
-It uses Robosuite Lift (Panda arm) and compares PPO, domain-randomized PPO, BC-MSE and flow-matching behavior cloning.
+# sim-shift-lab
+
+A sim-to-sim robustness study on the Robosuite Lift task. A Panda arm lifts a cube, and policies trained on nominal physics are tested when sliding friction, cube mass, action delay, action noise and observation noise change.
+
+It compares PPO (with and without domain randomization), behavior cloning with an MSE loss and behavior cloning with conditional flow matching, states what would show each claim false before the results exist, and sorts every failed episode by cause.
+
+## Results
+
+Falsifiers, written before the results:
+
+1. If PPO trained with domain randomization does not keep more success than nominal PPO under at least two of the five shift families (the paired bootstrap interval of the difference excludes zero at some level of each), the domain randomization claim fails.
+2. If the flow-matching and MSE intervals overlap under all shifts, flow matching does not matter for this task.
+3. If a policy family cannot reach 90 percent nominal success, that is reported and nothing is tuned on the shifted conditions.
+
+A family where nominal PPO already succeeds almost everywhere leaves no room for domain randomization to show a gain, and the first falsifier then fails for lack of room. The tables show which families that applies to.
+
+### Pilots
+
+Short runs on nominal physics, used to choose the task variant and to check that every learner can solve it. Failures and ablations are kept. `scripts/run_bc_pilots.sh` and `simshift pilot-ppo`, `pilot-expert` re-run them.
+
+<!-- pilots:start -->
+To be filled by `scripts/make_tables.py`.
+<!-- pilots:end -->
+
+### Full campaign
+
+<!-- campaign:start -->
+To be filled by `scripts/make_tables.py`.
+<!-- campaign:end -->
+
+Both blocks and the figures in `results/figures/` are written by `uv run python scripts/make_tables.py` from the JSON files in `results/pilot/` and `results/full/`.
+
+## How to run
+
+```
+uv sync
+uv run ruff check . && uv run ruff format --check . && uv run pytest
+uv run pytest -m slow                          # simulator tests, a few minutes
+
+sh scripts/run_bc_pilots.sh                    # behavior cloning pilots, about five minutes
+uv run simshift pilot-expert expert-b --variant b
+uv run simshift pilot-ppo b1 --variant b       # about 12 minutes on 6 cores
+
+uv run python scripts/run_full_suite.py --list # jobs with estimated time, runs nothing
+(nohup nice -n 10 uv run python scripts/run_full_suite.py > runs/full_suite.log 2>&1 &)
+uv run python scripts/make_tables.py           # README tables and figures
+
+uv run python scripts/mutate_check.py --output results/mutants.txt
+```
+
+The campaign is a list of jobs. Each writes one JSON file to `results/full/` and its checkpoint to `runs/full/` when it finishes. A job whose file carries the current key is skipped, so an interrupted run resumes where it stopped. `--max-workers` caps the simulator processes (at most 6), `--only` selects jobs by regular expression, `--max-jobs` stops after a number of jobs, and `--smoke` runs a tiny version of everything to check the plumbing.
+
+Code map, all under `src/simshift/`: `shifts` (the shift levels and randomization ranges), `physics` (friction and mass edits), `envs` (the Lift wrapper), `obs` (observation vector and running normalization), `vec_env` (subprocess environments), `ppo`, `expert`, `imitation` (both behavior cloning objectives), `evaluation`, `failure_modes`, `stats`, `pilots`, `campaign`, `report`.
+
+## Design choices
+
+**Task variant.** The study uses variant b: the cube yaw is fixed and the arm takes position commands only (xyz and gripper, four numbers). Standard Lift (random yaw, six-degree-of-freedom delta pose) is implemented too. The scripted expert never rotates the gripper, which suffices on variant b and not on the standard one, and the pilot table shows PPO and the expert on both. Variant b was frozen before any shifted evaluation.
+
+**Episodes are paired.** `reset(seed)` reseeds robosuite's own generator in place and gives the observation noise and the randomized shifts their own generators, so two policies evaluated with the same seeds see the same cube placements and the same noise draws. Evaluation seeds start at 100 000, demonstrations use lower ones. The cube size is drawn by robosuite when it builds the simulation, so it is fixed per environment by `env_seed`: training environments use 100 times the training seed (plus the worker index for PPO), evaluation always uses 7.
+
+**Observation.** A 19-number vector: end-effector position and orientation, finger opening, cube position and orientation, and the cube position relative to the gripper. Observation noise goes on the two positions, and the relative vector is computed after that, so it stays consistent with them.
+
+**Shifts.** Friction scale multiplies the sliding friction of the cube geoms and of the finger pads, found by name. Mass scale multiplies the cube mass and inertia together, and MuJoCo's derived constants are refreshed on a scratch copy of the data, so the simulation state does not move. Action delay is a first-in first-out buffer filled with zeros at reset. Action noise is Gaussian on the normalized action, then clipped. Applying a shift and restoring the nominal one is exact, and a test checks it.
+
+| Shift | Levels |
+|---|---|
+| friction scale | 0.25, 0.5, 1, 2, 4 |
+| cube mass scale | 0.5, 1, 2, 4, 8 |
+| action delay (control steps) | 0, 1, 2, 3 |
+| action noise (std) | 0, 0.1, 0.2, 0.4 |
+| observation noise (std, m) | 0, 0.005, 0.01, 0.02 |
+
+A cell moves one family and leaves the others nominal, so the grid has 18 cells: nominal and 17 shifted ones.
+
+**Domain randomization** draws a new shift per episode: friction and mass log-uniform in [0.3, 3] and [0.5, 4], delay in {0, 1, 2}, action noise uniform in [0, 0.2], observation noise uniform in [0, 0.01]. Test levels outside these ranges are starred in the tables.
+
+**PPO** is written from scratch: Gaussian policy with a state-independent log-std that starts at -1, separate actor and critic networks with orthogonal initialization, generalized advantage estimation, the clipped objective, running observation normalization, return normalization, a linearly decayed learning rate and no entropy bonus. Six processes run 512 steps each per update, 10 epochs with minibatches of 512. Every Lift episode ends on the time limit, so the value of the last state is bootstrapped instead of treating the end as terminal.
+
+**Scripted expert.** A function of the observation, plus a per-episode jitter of waypoints and gains and small action noise: move over the cube, descend through a funnel that narrows with the horizontal error, close, lift. It reads the cube pose, which a learner reads too, so a learner can in principle represent it exactly. Only successful episodes are kept as demonstrations, and an episode stops at its first success.
+
+**Behavior cloning** predicts a chunk of 8 actions from the observation and runs the first 4 before predicting again. Both objectives share the network (three layers of 256, SiLU), the optimizer (AdamW, cosine schedule, 8000 steps of 256), the exponential moving average of the weights, and the standardization of observations and actions. The MSE policy regresses the chunk. Flow matching learns the velocity of the straight path from Gaussian noise to the normalized chunk (target x1 - x0, sinusoidal time embedding) and samples with K forward Euler steps at times k/K; K is 8 except in the ablation. Each 50-demonstration set is the first 50 of the 200. Standardization is what the pilot rows marked "raw inputs" isolate: a network that sees positions near one meter cannot resolve the millimeter differences the expert acts on.
+
+**Statistics.** A success rate is the mean over training seeds and evaluation episodes, with a 95 percent percentile bootstrap interval that resamples seeds and episodes. A paired difference draws one set of episodes for both families and the training seeds of each family separately. Intervals are uncorrected for the number of comparisons.
+
+**Failure causes** come from three traces per episode: contact between the gripper and the cube, the cube's rise above its resting height, and its horizontal displacement. The classes are `never_touched`, `pushed_away`, `touched_not_lifted`, `lifted_then_dropped` and `timeout_with_cube_low`. The classifier is tested on synthetic traces.
+
+## Status and limits
+
+- The tests, the pilots and the campaign runner's smoke test ran. The full campaign has not been run: `scripts/run_full_suite.py --list` estimates about two hours on six cores, and the campaign block above stays empty until `results/full/` exists.
+- Everything is sim-to-sim. The shifts change parameters of the same simulator, so nothing here says how a policy behaves on a real arm.
+- Only variant b is evaluated. Lift with a fixed cube yaw is an easy task, so differences between policies can only show up under shifts, and a shift that does not change the physics enough shows no difference at all.
+- Pilots use one training seed and 50 episodes. At that size an interval is about plus or minus 0.06 near 0.95 and plus or minus 0.14 near 0.5, so a pilot cannot separate policies that differ by a few points.
+- The expert is privileged and behavior cloning imitates it, so a cloned policy is bounded by the expert. The 50-demonstration pilots show how far a small data set leaves each objective from it.
+- Hyperparameters of the learners were set on nominal physics only. Chunk length, network size and 8000 steps were not tuned; the pilots only checked them.
+- The evaluation cube size is one value (environment seed 7) and is not among the training sizes.
+- `results/mutants.txt` is the output of `scripts/mutate_check.py`: hand-made faults in the shifts, statistics, failure classifier, GAE, clipped loss, flow-matching sampler and loss, and a few more modules are applied one at a time to a copy of the sources, and each must make a test fail. It says nothing about faults it does not contain.
+- Dependencies are pinned: robosuite 1.5.2, MuJoCo 3.7 or 3.8, PyTorch 2.8, numpy 1.26.
+
+## Licence
+
+MIT, see `LICENSE`.
