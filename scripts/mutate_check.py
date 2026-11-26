@@ -41,17 +41,17 @@ FAULTS = (
         ("tests/test_shifts.py",),
     ),
     Fault(
-        "delay grid ends at 4 instead of 3",
+        "delay grid ends at 9 instead of 8",
         "src/simshift/shifts.py",
-        "DELAY_LEVELS = (0, 1, 2, 3)",
-        "DELAY_LEVELS = (0, 1, 2, 4)",
+        "DELAY_LEVELS = (0, 1, 3, 5, 8)",
+        "DELAY_LEVELS = (0, 1, 3, 5, 9)",
         ("tests/test_shifts.py",),
     ),
     Fault(
-        "delay 3 counted as inside the randomization range",
+        "delay 5 counted as inside the randomization range",
         "src/simshift/shifts.py",
         "return level in self.delays",
-        "return level <= 3",
+        "return level <= 5",
         ("tests/test_shifts.py",),
     ),
     Fault(

@@ -70,7 +70,7 @@ def write_campaign(results: Path, nominal_ppo_fails: tuple[str, ...] = ()) -> No
             )
 
 
-FAILING = ("friction_0.25", "friction_4", "mass_8", "mass_4")
+FAILING = ("friction_0.25", "friction_4", "mass_8", "mass_32")
 
 
 @pytest.fixture
@@ -109,10 +109,10 @@ def test_success_tables_list_every_family_and_star_the_untrained_levels(
     for title in ("Friction scale", "Cube mass scale", "Action delay", "Action noise"):
         assert title in text
     assert "Observation noise" in text
-    assert "| Policy | 0.25* | 0.5 | 1 | 2 | 4* |" in text
-    assert "| Policy | 0.5 | 1 | 2 | 4 | 8* |" in text
+    assert "| Policy | 0.05* | 0.25 | 1 | 4 | 16* |" in text
+    assert "| Policy | 0.5 | 1 | 8 | 32 | 64* |" in text
     one, zero = "1.00 (1.00, 1.00)", "0.00 (0.00, 0.00)"
-    assert f"| PPO | {zero} | {one} | {one} | {one} | {zero} |" in text
+    assert f"| PPO | {one} | {zero} | {one} | {zero} | {one} |" in text
     assert "Scripted expert (reference)" in text
 
 

@@ -83,15 +83,15 @@ Code map, all under `src/simshift/`: `shifts` (the shift levels and randomizatio
 
 | Shift | Levels |
 |---|---|
-| friction scale | 0.25, 0.5, 1, 2, 4 |
-| cube mass scale | 0.5, 1, 2, 4, 8 |
-| action delay (control steps) | 0, 1, 2, 3 |
-| action noise (std) | 0, 0.1, 0.2, 0.4 |
-| observation noise (std, m) | 0, 0.005, 0.01, 0.02 |
+| friction scale | 0.05, 0.25, 1, 4, 16 |
+| cube mass scale | 0.5, 1, 8, 32, 64 |
+| action delay (control steps) | 0, 1, 3, 5, 8 |
+| action noise (std) | 0, 0.1, 0.5, 1, 1.5 |
+| observation noise (std, m) | 0, 0.002, 0.005, 0.03, 0.1 |
 
-A cell moves one family and leaves the others nominal, so the grid has 18 cells: nominal and 17 shifted ones.
+A cell moves one family and leaves the others nominal, so the grid has 21 cells: nominal and 20 shifted ones. The nominal cube weighs 0.08 kg, so the 32 and 64 times levels (2.6 and 5.1 kg) are a stress test of the grasp, not a realistic payload. The levels come from a range probe, described under Status and limits.
 
-**Domain randomization** draws a new shift per episode: friction and mass log-uniform in [0.3, 3] and [0.5, 4], delay in {0, 1, 2}, action noise uniform in [0, 0.2], observation noise uniform in [0, 0.01]. Test levels outside these ranges are starred in the tables.
+**Domain randomization** draws a new shift per episode, all five parameters at once: friction log-uniform in [0.1, 10] and mass in [0.5, 32], delay in {0, 1, 2, 3, 4}, action noise uniform in [0, 0.5], observation noise uniform in [0, 0.03]. Test levels outside these ranges are starred in the tables.
 
 **PPO** is written from scratch: Gaussian policy with a state-independent log-std that starts at -1, separate actor and critic networks with orthogonal initialization, generalized advantage estimation, the clipped objective, running observation normalization, return normalization, a linearly decayed learning rate and no entropy bonus. Six processes run 512 steps each per update, 10 epochs with minibatches of 512. Every Lift episode ends on the time limit, so the value of the last state is bootstrapped instead of treating the end as terminal.
 
@@ -113,7 +113,8 @@ A cell moves one family and leaves the others nominal, so the grid has 18 cells:
 - The expert acts on millimeter differences: it reaches grasp height only when the horizontal error is under about 8 mm and closes the fingers only within 15 mm. The expert pilots with observation noise record where that stops working, and behavior cloning inherits the limit, so the observation-noise family says more about the demonstrator than about the learners.
 - Hyperparameters of the learners were set on nominal physics only. Chunk length, network size and 8000 steps were not tuned; the pilots only checked them.
 - The evaluation cube size is one value (environment seed 7) and is not among the training sizes.
-- Before the campaign, one nominal PPO pilot checkpoint was run on a handful of shifted cells to see whether the shifts bite. Friction and mass barely moved its success. Nothing was tuned from it and those numbers are not in the tables.
+- The test levels and the randomization ranges come from a range probe: the nominal PPO pilot `b1` was run on 39 shifted cells, 50 episodes each (`scripts/range_probe.py`, `results/pilot/range_probe.json`). Its success is 1.00 for friction from 0.02 to 2 times nominal and 0.98 up to 32 times, 1.00 for mass up to 16 times (0.96 at 32, 0.44 at 64, 0.00 at 128), 1.00 for action noise up to 0.8 (0.84 at 1.5), and it falls with delay (0.94 at 2 steps, 0.52 at 5, 0.18 at 8) and with observation noise (0.86 at 0.02 m, 0.32 at 0.1 m). The grid is therefore built around where that one policy breaks, which gives domain randomization room to show a gain on delay, mass and observation noise. The cube is light, so friction does not matter at all; it stays in the grid to show that. No other policy was probed. The first domain randomization pilot used narrower ranges (friction 0.3 to 3, mass 0.5 to 4, delay 0 to 2, action noise up to 0.2, observation noise up to 0.01); the ranges were widened and the pilot re-run before any domain randomization policy was evaluated on a shifted cell.
+- Three training seeds per family: resampling seeds can only mix three values, so the intervals say little about seed-to-seed spread beyond what those three runs show.
 - `results/mutants.txt` is the output of `scripts/mutate_check.py`: hand-made faults in the shifts, statistics, failure classifier, GAE, clipped loss, flow-matching sampler and loss, the PPO update loop (stored actions, advantage and return normalization, learning-rate decay, time-limit bootstrap), the campaign runner (job keys, resume, which PPO runs use domain randomization) and the report's verdicts, among others, are applied one at a time to a copy of the sources, and each must make a test fail. It says nothing about faults it does not contain.
 - Dependencies are pinned: robosuite 1.5.2, MuJoCo 3.7 or 3.8, PyTorch 2.8, numpy 1.26.
 

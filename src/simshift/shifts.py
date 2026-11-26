@@ -6,11 +6,14 @@ from dataclasses import asdict, dataclass
 
 import numpy as np
 
-FRICTION_LEVELS = (0.25, 0.5, 1.0, 2.0, 4.0)
-MASS_LEVELS = (0.5, 1.0, 2.0, 4.0, 8.0)
-DELAY_LEVELS = (0, 1, 2, 3)
-ACTION_NOISE_LEVELS = (0.0, 0.1, 0.2, 0.4)
-OBS_NOISE_LEVELS = (0.0, 0.005, 0.01, 0.02)
+# The levels and the randomization ranges below were set after probing one nominal PPO checkpoint
+# on many more levels (scripts/range_probe.py, results/pilot/range_probe.json). The cube is
+# light, so friction never matters and mass only far above nominal; delay and noise do matter.
+FRICTION_LEVELS = (0.05, 0.25, 1.0, 4.0, 16.0)
+MASS_LEVELS = (0.5, 1.0, 8.0, 32.0, 64.0)
+DELAY_LEVELS = (0, 1, 3, 5, 8)
+ACTION_NOISE_LEVELS = (0.0, 0.1, 0.5, 1.0, 1.5)
+OBS_NOISE_LEVELS = (0.0, 0.002, 0.005, 0.03, 0.1)
 
 
 @dataclass(frozen=True)
@@ -86,11 +89,11 @@ def grid_cells() -> dict[str, Shift]:
 class Randomization:
     """Per-episode training ranges for domain randomization."""
 
-    friction_range: tuple[float, float] = (0.3, 3.0)
-    mass_range: tuple[float, float] = (0.5, 4.0)
-    delays: tuple[int, ...] = (0, 1, 2)
-    action_noise_max: float = 0.2
-    obs_noise_max: float = 0.01
+    friction_range: tuple[float, float] = (0.1, 10.0)
+    mass_range: tuple[float, float] = (0.5, 32.0)
+    delays: tuple[int, ...] = (0, 1, 2, 3, 4)
+    action_noise_max: float = 0.5
+    obs_noise_max: float = 0.03
 
     def sample(self, rng: np.random.Generator) -> Shift:
         friction = float(np.exp(rng.uniform(*np.log(self.friction_range))))

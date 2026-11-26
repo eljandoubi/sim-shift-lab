@@ -68,7 +68,7 @@ def test_the_default_campaign_fits_in_the_time_budget() -> None:
 
 def test_evaluation_covers_every_cell_with_paired_episodes() -> None:
     job = next(j for j in plan(Settings()) if j.id == "eval-ppo-dr-s1")
-    assert len(job.params["cells"]) == len(grid_cells()) == 18 and job.params["episodes"] == 50
+    assert len(job.params["cells"]) == len(grid_cells()) == 21 and job.params["episodes"] == 50
     assert job.params["shifts"]["delay_3"]["action_delay"] == 3
     ablation = next(j for j in plan(Settings()) if j.id == "ablate-bc-flow-n50-s2")
     assert ablation.params["k_values"] == [1, 2, 4, 8, 16] and ablation.deps == ("bc-flow-n50-s2",)
@@ -128,8 +128,8 @@ def test_the_budget_fit_cuts_episodes_first_then_cells_and_says_so() -> None:
     fitted, notes = fit_to_budget(slow, 8.0)
     assert fitted.eval_episodes == 20 and notes[0] == "cut episodes per cell from 50 to 20"
     cut = [n for n in notes if n.startswith("cut cells")]
-    assert cut == ["cut cells from 18 to 10 (nominal and every other level)"]
-    assert fitted.cells is not None and fitted.cells[0] == "nominal" and len(fitted.cells) == 10
+    assert cut == ["cut cells from 21 to 11 (nominal and every other level)"]
+    assert fitted.cells is not None and fitted.cells[0] == "nominal" and len(fitted.cells) == 11
     assert notes[-1] == "still above the 8 hour budget: nothing more to cut"
 
 
