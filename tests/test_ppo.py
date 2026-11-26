@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -7,6 +8,7 @@ import numpy as np
 import pytest
 import torch
 
+from simshift import ppo as ppo_module
 from simshift.obs import RunningNorm
 from simshift.ppo import (
     ActorCritic,
@@ -204,3 +206,141 @@ def test_time_limit_ends_are_bootstrapped_not_treated_as_terminal() -> None:
     state = torch.from_numpy(policy.obs_norm.normalize(np.array([1.0, 0.0], dtype=np.float32)))
     # A bootstrapped value tends to 1 / (1 - gamma) = 5; a cut read as terminal gives about 2.3.
     assert float(policy.net.value(state).detach()) > 4.0
+
+
+class NarrowVec(ToyVec):
+    """Actions beyond +-0.1 are clipped before the simulator sees them."""
+
+    action_low = np.full(1, -0.1, dtype=np.float32)
+    action_high = np.full(1, 0.1, dtype=np.float32)
+
+
+class ScaledVec(ToyVec):
+    def __init__(self, num_envs: int, scale: float) -> None:
+        super().__init__(num_envs)
+        self.scale = scale
+
+    def step(self, actions: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray, list[dict]]:
+        obs, reward, done, infos = super().step(actions)
+        return obs, (reward * self.scale).astype(np.float32), done, infos
+
+
+class ConstantRewardVec(ToyVec):
+    def step(self, actions: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray, list[dict]]:
+        obs, _, done, infos = super().step(actions)
+        return obs, np.ones(self.num_envs, dtype=np.float32), done, infos
+
+
+class MarkedVec(ToyVec):
+    """The last observation of an episode differs from the first one after the reset."""
+
+    def step(self, actions: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray, list[dict]]:
+        obs, reward, done, infos = super().step(actions)
+        for i in np.flatnonzero(done):
+            infos[i]["terminal_obs"] = obs[i] + np.array([100.0, 0.0], dtype=np.float32)
+        return obs, reward, done, infos
+
+
+def one_update(**changes: Any) -> PPOConfig:
+    """One update on a single minibatch holding every sample."""
+    return small_config(total_steps=4 * 32, epochs=1, minibatch_size=4 * 32, **changes)
+
+
+def test_the_first_minibatch_replays_the_sampled_actions_with_normalized_advantages(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seen: list[tuple[torch.Tensor, torch.Tensor, torch.Tensor]] = []
+    real = ppo_module.clipped_policy_loss
+
+    def spy(
+        new_logp: torch.Tensor, old_logp: torch.Tensor, advantages: torch.Tensor, clip_coef: float
+    ) -> torch.Tensor:
+        seen.append((new_logp.detach().clone(), old_logp.clone(), advantages.clone()))
+        return real(new_logp, old_logp, advantages, clip_coef)
+
+    monkeypatch.setattr(ppo_module, "clipped_policy_loss", spy)
+    train_ppo(NarrowVec(4), one_update(init_log_std=0.0), seed=0)
+    new_logp, old_logp, advantages = seen[0]
+    # The policy is unchanged at the first minibatch, so the log-probabilities agree only if the
+    # stored actions are the sampled ones (std 1 against +-0.1: most were clipped for the env).
+    torch.testing.assert_close(new_logp, old_logp, atol=1e-5, rtol=0)
+    assert abs(float(advantages.mean())) < 1e-5 and abs(float(advantages.std()) - 1.0) < 1e-3
+
+
+def test_the_learning_rate_decays_linearly_unless_told_not_to(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    rates: list[float] = []
+
+    class Recording(torch.optim.Adam):
+        def step(self, *args: Any, **kwargs: Any) -> Any:
+            rates.append(self.param_groups[0]["lr"])
+            return super().step(*args, **kwargs)
+
+    monkeypatch.setattr(torch.optim, "Adam", Recording)
+    config = small_config(
+        total_steps=4 * 32 * 5, epochs=1, minibatch_size=4 * 32, learning_rate=1e-3
+    )
+    train_ppo(ToyVec(4), config, seed=0)
+    assert rates == pytest.approx([1e-3 * (1 - k / 5) for k in range(5)])
+    rates.clear()
+    train_ppo(ToyVec(4), replace(config, lr_decay=False), seed=0)
+    assert rates == pytest.approx([1e-3] * 5)
+
+
+def rewards_given_to_gae(vec: Any) -> np.ndarray:
+    seen: list[np.ndarray] = []
+    real = ppo_module.compute_gae
+
+    def spy(rewards: np.ndarray, *args: Any, **kwargs: Any) -> Any:
+        seen.append(np.array(rewards))
+        return real(rewards, *args, **kwargs)
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(ppo_module, "compute_gae", spy)
+        train_ppo(vec, one_update(), seed=0)
+    return seen[0]
+
+
+def test_return_normalization_makes_the_update_independent_of_the_reward_scale() -> None:
+    small = rewards_given_to_gae(ScaledVec(4, 1.0))
+    large = rewards_given_to_gae(ScaledVec(4, 100.0))
+    np.testing.assert_allclose(small, large, rtol=1e-3, atol=1e-4)
+    assert float(np.abs(small).max()) > 0.1
+
+
+def test_the_discounted_return_restarts_after_an_episode(monkeypatch: pytest.MonkeyPatch) -> None:
+    batches: list[float] = []
+    real = RunningNorm.update
+
+    def spy(self: RunningNorm, batch: np.ndarray) -> None:
+        if np.isinf(self.clip):  # the return normalizer is the one without a clip
+            batches.append(float(np.asarray(batch)[0, 0]))
+        real(self, batch)
+
+    monkeypatch.setattr(RunningNorm, "update", spy)
+    train_ppo(ConstantRewardVec(4, horizon=5), one_update(gamma=0.9), seed=0)
+    assert batches[:6] == pytest.approx([1.0, 1.9, 2.71, 3.439, 4.0951, 1.0])
+
+
+def test_the_time_limit_bootstrap_reads_the_last_observation_of_the_episode(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    inputs: list[float] = []
+    real = ActorCritic.value
+
+    def spy(self: ActorCritic, z: torch.Tensor) -> torch.Tensor:
+        inputs.append(float(z.detach().abs().max()))
+        return real(self, z)
+
+    monkeypatch.setattr(ActorCritic, "value", spy)
+    train_ppo(MarkedVec(4, horizon=5), one_update(), seed=0)
+    # The observations the policy acts on are constant, so they normalize to zero; only the marked
+    # last observation of an episode sits far away and saturates the clip of the normalization.
+    assert max(inputs) == 10.0
+
+
+def test_an_entropy_bonus_keeps_the_policy_wider() -> None:
+    plain = train_ppo(ToyVec(4), small_config(), seed=3)[1][-1]["action_std"]
+    bonus = train_ppo(ToyVec(4), small_config(entropy_coef=0.05), seed=3)[1][-1]["action_std"]
+    assert bonus > plain
