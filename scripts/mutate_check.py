@@ -34,6 +34,13 @@ class Fault:
 
 FAULTS = (
     Fault(
+        "failure chart names its bars by the text before the comma",
+        "src/simshift/report.py",
+        "[SHORT_TITLES[p] for p in policies],",
+        '[TITLES[p].split(",")[0] for p in policies],',
+        ("tests/test_report.py",),
+    ),
+    Fault(
         "nominal level is no longer called nominal",
         "src/simshift/shifts.py",
         "if level == getattr(NOMINAL, field):",
