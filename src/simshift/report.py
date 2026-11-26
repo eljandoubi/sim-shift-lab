@@ -269,9 +269,6 @@ def flow_steps_table(data: CampaignData) -> str:
     return "\n".join(lines)
 
 
-# ---------------------------------------------------------------- figures
-
-
 def _pyplot() -> Any:
     import matplotlib
 
@@ -359,9 +356,6 @@ def plot_flow_steps(data: CampaignData, path: Path) -> None:
     plt.close(fig)
 
 
-# ---------------------------------------------------------------- pilots
-
-
 PILOT_ORDER = {"ppo_pilot": 0, "expert_pilot": 1, "bc_pilot": 2}
 
 
@@ -371,6 +365,15 @@ def _pilot_policy(record: dict[str, Any]) -> str:
     if record["kind"] == "expert_pilot":
         return "Scripted expert"
     return "BC-FM" if record["bc"]["kind"] == "flow" else "BC-MSE"
+
+
+def _randomization_text(ranges: dict[str, Any]) -> str:
+    return (
+        f"friction {ranges['friction_range'][0]:g} to {ranges['friction_range'][1]:g}, "
+        f"mass {ranges['mass_range'][0]:g} to {ranges['mass_range'][1]:g}, "
+        f"delay up to {max(ranges['delays'])}, action noise up to {ranges['action_noise_max']:g}, "
+        f"observation noise up to {ranges['obs_noise_max']:g} m"
+    )
 
 
 def _pilot_setting(record: dict[str, Any]) -> str:
@@ -383,7 +386,9 @@ def _pilot_setting(record: dict[str, Any]) -> str:
         text = (
             f"{cfg['total_steps'] // 1000}k steps, {cfg['num_envs']} workers, initial std {std:.2f}"
         )
-        return text + (", domain randomization" if record.get("randomization") else "")
+        if record.get("randomization"):
+            text += f", domain randomization ({_randomization_text(record['randomization'])})"
+        return text
     cfg = record["bc"]
     parts = [f"{record['demonstrations']['count']} demos", f"{cfg['train_steps']} steps"]
     if cfg["horizon"] != 8 or cfg["execute"] != 4:

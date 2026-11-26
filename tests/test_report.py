@@ -232,7 +232,14 @@ def test_pilot_table_describes_each_pilot_and_lists_ppo_first(tmp_path: Path) ->
     write_json(tmp_path / "bc_a.json", pilot_record("a", "bc_pilot", 46, **bc))
     write_json(tmp_path / "bc_z.json", pilot_record("z", "bc_pilot", 40, **raw))
     write_json(tmp_path / "ppo_b1.json", pilot_record("b1", "ppo_pilot", 50, **ppo))
-    dr = {**ppo, "randomization": {"delays": [0, 1, 2]}}
+    ranges = {
+        "friction_range": [0.3, 3.0],
+        "mass_range": [0.5, 4.0],
+        "delays": [0, 1, 2],
+        "action_noise_max": 0.2,
+        "obs_noise_max": 0.01,
+    }
+    dr = {**ppo, "randomization": ranges}
     write_json(tmp_path / "ppo_dr.json", pilot_record("dr", "ppo_pilot", 48, **dr))
     write_json(tmp_path / "expert_e.json", pilot_record("e", "expert_pilot", 42))
     noisy = pilot_record("n", "expert_pilot", 0, shift={"obs_noise_std": 0.005})
@@ -240,7 +247,10 @@ def test_pilot_table_describes_each_pilot_and_lists_ppo_first(tmp_path: Path) ->
     rows = pilot_table(tmp_path).splitlines()
     assert rows[2].startswith("| b1 | PPO | b | 600k steps, 6 workers, initial std 1.00 | 1.00")
     assert rows[3].startswith("| dr | PPO | b | 600k steps, 6 workers, initial std 1.00, ")
-    assert "domain randomization | 0.96" in rows[3]
+    assert (
+        "domain randomization (friction 0.3 to 3, mass 0.5 to 4, delay up to 2, "
+        "action noise up to 0.2, observation noise up to 0.01 m) | 0.96"
+    ) in rows[3]
     assert rows[4].startswith("| e | Scripted expert | b | no training | 0.84")
     assert rows[5].startswith(
         "| n | Scripted expert | b | no training, observation noise 0.005 m | 0.00"

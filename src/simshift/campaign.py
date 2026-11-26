@@ -236,9 +236,6 @@ def describe(jobs: Sequence[Job], paths: Paths, budget_hours: float = BUDGET_HOU
     return "\n".join(lines)
 
 
-# ---------------------------------------------------------------- policies and evaluation
-
-
 def policy_spec(
     policy_id: str, settings: Settings, paths: Paths, flow_steps: int | None = None
 ) -> dict[str, Any]:
@@ -309,9 +306,6 @@ def pool_runner(variant: str, workers: int) -> Runner:
             yield from pool.imap_unordered(_run_task, tasks)
 
     return run
-
-
-# ---------------------------------------------------------------- one runner per job kind
 
 
 def _progress(name: str, every: int = 20) -> Callable[[dict[str, float]], None]:
@@ -471,9 +465,6 @@ def run_plan(
         log(f"{label} done {job.id} in {record['seconds'] / 60:.1f} min")
         ran.append(job.id)
     return ran
-
-
-# ---------------------------------------------------------------- command line
 
 
 def smoke_settings() -> Settings:
