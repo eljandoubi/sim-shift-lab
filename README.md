@@ -37,8 +37,8 @@ uv sync
 uv run ruff check . && uv run ruff format --check . && uv run pytest
 uv run pytest -m slow                          # simulator tests, a few minutes
 
-sh scripts/run_bc_pilots.sh                    # behavior cloning pilots, about five minutes
-sh scripts/run_task_pilots.sh                  # expert and PPO on both variants, about 30 minutes
+sh scripts/run_bc_pilots.sh                    # behavior cloning pilots, 5 to 10 minutes
+sh scripts/run_task_pilots.sh                  # expert, PPO on both variants and with randomization, about an hour
 
 uv run python scripts/run_full_suite.py --list # jobs with estimated time, runs nothing
 (nohup nice -n 10 uv run python scripts/run_full_suite.py > runs/full_suite.log 2>&1 &)
@@ -85,7 +85,7 @@ A cell moves one family and leaves the others nominal, so the grid has 18 cells:
 
 ## Status and limits
 
-- The tests, the pilots and the campaign runner's smoke test ran. The full campaign has not been run: `scripts/run_full_suite.py --list` estimates about two hours on six cores, and the campaign block above stays empty until `results/full/` exists.
+- The tests, the pilots and the campaign runner's smoke test ran. The full campaign has not been run: `scripts/run_full_suite.py --list` estimates about three hours on six cores at the PPO speed measured under load (two hours on a quiet machine), and the campaign block above stays empty until `results/full/` exists.
 - Everything is sim-to-sim. The shifts change parameters of the same simulator, so nothing here says how a policy behaves on a real arm.
 - Only variant b is evaluated. Lift with a fixed cube yaw is an easy task, so differences between policies can only show up under shifts, and a shift that does not change the physics enough shows no difference at all.
 - Pilots use one training seed and 50 episodes. At that size an interval is about plus or minus 0.06 near 0.95 and plus or minus 0.14 near 0.5, so a pilot cannot separate policies that differ by a few points.
@@ -93,6 +93,7 @@ A cell moves one family and leaves the others nominal, so the grid has 18 cells:
 - The expert acts on millimeter differences: it reaches grasp height only when the horizontal error is under about 8 mm and closes the fingers only within 15 mm. The expert pilots with observation noise record where that stops working, and behavior cloning inherits the limit, so the observation-noise family says more about the demonstrator than about the learners.
 - Hyperparameters of the learners were set on nominal physics only. Chunk length, network size and 8000 steps were not tuned; the pilots only checked them.
 - The evaluation cube size is one value (environment seed 7) and is not among the training sizes.
+- Before the campaign, one nominal PPO pilot checkpoint was run on a handful of shifted cells to see whether the shifts bite. Friction and mass barely moved its success. Nothing was tuned from it and those numbers are not in the tables.
 - `results/mutants.txt` is the output of `scripts/mutate_check.py`: hand-made faults in the shifts, statistics, failure classifier, GAE, clipped loss, flow-matching sampler and loss, the PPO update loop (stored actions, advantage and return normalization, learning-rate decay, time-limit bootstrap), the campaign runner (job keys, resume, which PPO runs use domain randomization) and the report's verdicts, among others, are applied one at a time to a copy of the sources, and each must make a test fail. It says nothing about faults it does not contain.
 - Dependencies are pinned: robosuite 1.5.2, MuJoCo 3.7 or 3.8, PyTorch 2.8, numpy 1.26.
 

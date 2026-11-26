@@ -41,7 +41,7 @@ BUDGET_HOURS = 8.0
 class Speeds:
     """Throughput measured by the pilots on a shared 10-core machine, only used for estimates."""
 
-    ppo_steps_per_second: float = 850.0  # 6 workers, pilot b1
+    ppo_steps_per_second: float = 460.0  # 6 workers, pilot b1 under load (850 when quiet)
     env_steps_per_second: float = 220.0  # one process with a policy: demonstrations and evaluation
     pool_efficiency: float = 0.7  # what a shared machine leaves of the ideal speedup
     bc_step_seconds: float = 0.0035  # 8000 steps took 22 to 26 s, flow matching a little longer
