@@ -21,5 +21,7 @@ wait
 
 uv run --frozen simshift pilot-ppo b1 --variant b > runs/pilot/b1.log 2>&1
 uv run --frozen simshift pilot-ppo std1 --variant standard > runs/pilot/std1.log 2>&1
-uv run --frozen simshift pilot-ppo dr1 --variant b --domain-randomization \
-    > runs/pilot/dr1.log 2>&1
+# dr1, the first randomization pilot, used narrower ranges and stays in results/pilot. The ranges
+# were widened after the range probe, so a run with today's defaults is dr2.
+uv run --frozen simshift pilot-ppo dr2 --variant b --domain-randomization \
+    > runs/pilot/dr2.log 2>&1
