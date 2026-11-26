@@ -93,7 +93,7 @@ A cell moves one family and leaves the others nominal, so the grid has 18 cells:
 - The expert acts on millimeter differences: it lowers the gripper only when the horizontal error is under about 8 mm and closes it within 15 mm. The expert pilots with observation noise record where that stops working, and behavior cloning inherits the limit, so the observation-noise family says more about the demonstrator than about the learners.
 - Hyperparameters of the learners were set on nominal physics only. Chunk length, network size and 8000 steps were not tuned; the pilots only checked them.
 - The evaluation cube size is one value (environment seed 7) and is not among the training sizes.
-- `results/mutants.txt` is the output of `scripts/mutate_check.py`: hand-made faults in the shifts, statistics, failure classifier, GAE, clipped loss, flow-matching sampler and loss, and a few more modules are applied one at a time to a copy of the sources, and each must make a test fail. It says nothing about faults it does not contain.
+- `results/mutants.txt` is the output of `scripts/mutate_check.py`: hand-made faults in the shifts, statistics, failure classifier, GAE, clipped loss, flow-matching sampler and loss, the campaign runner (job keys, resume, which PPO runs use domain randomization) and the report's verdicts, among others, are applied one at a time to a copy of the sources, and each must make a test fail. It says nothing about faults it does not contain.
 - Dependencies are pinned: robosuite 1.5.2, MuJoCo 3.7 or 3.8, PyTorch 2.8, numpy 1.26.
 
 ## Licence
