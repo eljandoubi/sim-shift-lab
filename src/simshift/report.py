@@ -380,9 +380,10 @@ def _pilot_setting(record: dict[str, Any]) -> str:
     if record["kind"] == "ppo_pilot":
         cfg = record["ppo"]
         std = math.exp(cfg["init_log_std"])
-        return (
+        text = (
             f"{cfg['total_steps'] // 1000}k steps, {cfg['num_envs']} workers, initial std {std:.2f}"
         )
+        return text + (", domain randomization" if record.get("randomization") else "")
     cfg = record["bc"]
     parts = [f"{record['demonstrations']['count']} demos", f"{cfg['train_steps']} steps"]
     if cfg["horizon"] != 8 or cfg["execute"] != 4:

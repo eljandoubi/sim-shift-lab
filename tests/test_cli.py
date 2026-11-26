@@ -8,7 +8,7 @@ import pytest
 from simshift import cli, pilots
 from simshift.imitation import BCConfig
 from simshift.ppo import PPOConfig
-from simshift.shifts import Shift
+from simshift.shifts import Randomization, Shift
 
 
 def fake_result() -> dict[str, Any]:
@@ -66,7 +66,9 @@ def test_pilot_ppo_hands_every_option_to_the_pilot(
         + ["--epochs", "3", "--minibatch", "32", "--lr", "0.001", "--no-lr-decay"]
         + ["--entropy", "0.01", "--init-log-std", "-0.5", "--hidden", "16", "--no-return-norm"]
         + ["--seed", "4", "--eval-episodes", "6", "--out-dir", "o", "--runs-dir", "r"]
+        + ["--domain-randomization"]
     )
+    assert seen["randomization"] == Randomization()
     assert seen["config"] == PPOConfig(
         total_steps=1000,
         num_envs=2,

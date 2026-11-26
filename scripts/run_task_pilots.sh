@@ -1,6 +1,8 @@
 #!/bin/sh
-# The task-variant pilots recorded in results/pilot: the scripted expert and PPO on both variants.
-# Each PPO run uses six simulator processes and takes about 12 minutes, so they run one at a time.
+# The task pilots recorded in results/pilot: the scripted expert and PPO on both variants, and
+# PPO trained with domain randomization (evaluated on nominal episodes only).
+# Each PPO run uses six simulator processes and takes 12 to 25 minutes depending on the load,
+# so they run one at a time.
 set -eu
 cd "$(dirname "$0")/.."
 mkdir -p runs/pilot
@@ -19,3 +21,5 @@ wait
 
 uv run --frozen simshift pilot-ppo b1 --variant b > runs/pilot/b1.log 2>&1
 uv run --frozen simshift pilot-ppo std1 --variant standard > runs/pilot/std1.log 2>&1
+uv run --frozen simshift pilot-ppo dr1 --variant b --domain-randomization \
+    > runs/pilot/dr1.log 2>&1

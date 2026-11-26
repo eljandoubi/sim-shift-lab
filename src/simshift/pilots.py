@@ -5,6 +5,7 @@ from __future__ import annotations
 import subprocess
 import time
 from collections.abc import Callable
+from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
@@ -16,7 +17,7 @@ from simshift.expert import ScriptedExpert, collect_demonstrations, demo_seed_st
 from simshift.files import write_json
 from simshift.imitation import BCConfig, ChunkPolicy, build_chunks, train_bc
 from simshift.ppo import PPOConfig, train_ppo
-from simshift.shifts import NOMINAL, Shift
+from simshift.shifts import NOMINAL, Randomization, Shift
 from simshift.vec_env import lift_vec_env
 
 EVAL_ENV_SEED = 7  # one cube size for every evaluation, so policies face the same episodes
@@ -44,10 +45,11 @@ def run_ppo_pilot(
     out_dir: Path,
     runs_dir: Path,
     log: Callable[[dict[str, float]], None] | None = None,
+    randomization: Randomization | None = None,
 ) -> dict[str, Any]:
-    """Train PPO on nominal physics, evaluate it on nominal episodes and record everything."""
+    """Train PPO (on randomized physics when asked), evaluate on nominal episodes."""
     env_config = LiftConfig(variant=variant, env_seed=seed * 100)
-    vec = lift_vec_env(config.num_envs, env_config)
+    vec = lift_vec_env(config.num_envs, env_config, randomization)
     started = time.perf_counter()
     try:
         policy, history = train_ppo(vec, config, seed, log)
@@ -72,6 +74,7 @@ def run_ppo_pilot(
         "seed": seed,
         "code": git_state(),
         "ppo": config.to_dict(),
+        "randomization": asdict(randomization) if randomization else None,
         "train_seconds": train_seconds,
         "train_steps_per_second": history[-1]["steps"] / train_seconds if history else None,
         "eval": {

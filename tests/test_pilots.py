@@ -17,6 +17,7 @@ def test_pilot_defaults_follow_the_recipe() -> None:
     assert (args.variant, args.steps, args.num_envs) == ("b", 600_000, 6)
     assert (args.rollout_steps, args.epochs, args.minibatch) == (512, 10, 512)
     assert args.init_log_std == -1.0 and args.entropy == 0.0 and not args.no_lr_decay
+    assert not args.domain_randomization
 
 
 def test_bc_pilot_defaults_match_the_config_defaults() -> None:

@@ -12,7 +12,7 @@ import torch
 from simshift.envs import VARIANTS
 from simshift.imitation import KINDS, BCConfig
 from simshift.ppo import PPOConfig
-from simshift.shifts import Shift
+from simshift.shifts import Randomization, Shift
 
 
 def _print_record(record: dict[str, float]) -> None:
@@ -50,6 +50,7 @@ def _pilot_ppo(args: argparse.Namespace) -> None:
         out_dir=Path(args.out_dir),
         runs_dir=Path(args.runs_dir),
         log=_print_record,
+        randomization=Randomization() if args.domain_randomization else None,
     )
     print(json.dumps({k: result["eval"][k] for k in ("success_rate", "failure_modes")}), flush=True)
 
@@ -116,6 +117,7 @@ def build_parser() -> argparse.ArgumentParser:
     ppo.add_argument("--init-log-std", type=float, default=-1.0)
     ppo.add_argument("--hidden", type=int, default=256)
     ppo.add_argument("--no-return-norm", action="store_true")
+    ppo.add_argument("--domain-randomization", action="store_true")
     ppo.add_argument("--seed", type=int, default=1)
     ppo.add_argument("--eval-episodes", type=int, default=50)
     ppo.add_argument("--out-dir", default="results/pilot")
